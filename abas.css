@@ -65,6 +65,8 @@ nav button{white-space:nowrap;flex:none}
 .mi.nao>img,.mi.nao>.nt{opacity:.3}
 .mhint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#666;padding:24px;pointer-events:none}
 .mhint b{display:block;color:#000;font:800 24px Syne,sans-serif;margin-bottom:6px}
+.mtip{margin:14px 0 0;text-align:center;font-size:15px;color:var(--mut)}
+.mtip kbd{font:700 13px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
 .msel{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 8px 30px rgba(0,0,0,.25);width:max-content;max-width:calc(100% - 20px);overflow-x:auto;cursor:default;touch-action:pan-x}
 .msel .sec{flex:none;white-space:nowrap}
 .sec.on{background:var(--ink)!important;color:var(--bg)}
