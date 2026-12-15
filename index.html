@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calendário da festa</title>
-<meta name="claude:search" content="Planejamento de uma festa em preto e branco: calendário de publicações, checklist com contagem de dias, guia de identidade visual e moodboard com imagens para arrastar e soltar.">
+<meta name="claude:search" content="Planejamento de uma festa em preto e branco: calendário de publicações, checklist com contagem de dias, guia de identidade visual e moodboard em galeria com pastas para separar as imagens aprovadas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -213,26 +213,21 @@ textarea.in{min-height:90px;resize:vertical}
 </div>
 
 <div class="page" data-page="moodboard" hidden>
-  <div class="mtools">
-    <button class="primary" type="button" id="mImg">+ Imagens</button>
-    <button class="sec" type="button" id="mTxt">+ Texto</button>
-    <div class="chips" id="mFil" role="group" aria-label="Filtrar"></div>
-    <button class="sec" type="button" id="mUndo" disabled>Desfazer</button>
-    <button class="sec" type="button" id="mOut" aria-label="Diminuir zoom">−</button>
-    <button class="sec" type="button" id="mZ" title="Voltar para 100%">100%</button>
-    <button class="sec" type="button" id="mIn" aria-label="Aumentar zoom">+</button>
-    <button class="sec" type="button" id="mFit">Ver tudo</button>
-  </div>
-  <div class="board" id="mb" tabindex="0" aria-label="Moodboard">
-    <div id="mw"></div>
-    <div class="mhint" id="mHint"><div><b>Tela em branco</b>Solte imagens aqui, cole com Ctrl+V ou clique em "+ Imagens".<br>Dois cliques no fundo criam um texto.</div></div>
-    <div class="msel" id="mSel" hidden></div>
-  </div>
-  <p class="mtip">Copie qualquer imagem com <kbd>Ctrl</kbd> + <kbd>C</kbd> e cole aqui com <kbd>Ctrl</kbd> + <kbd>V</kbd>. Também dá para arrastar e soltar.</p>
+  <div class="sh"><h1 class="mt">Moodboard</h1><div class="mtools"><button class="sec" type="button" id="mUndo" disabled>Desfazer</button><button class="primary" type="button" id="mImg">+ Imagens</button></div></div>
+  <div class="pastas" id="mPastas" role="group" aria-label="Pastas"></div>
+  <p class="mtip">Copie qualquer imagem com <kbd>Ctrl</kbd> + <kbd>C</kbd> e cole aqui com <kbd>Ctrl</kbd> + <kbd>V</kbd>. Ela entra na pasta que estiver aberta.</p>
+  <div class="gal" id="mGal"></div>
+  <div class="mvazio" id="mVazio" hidden></div>
 </div>
 <input type="file" id="files" accept="image/*" multiple hidden>
 <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" hidden>
 </main>
+
+<dialog id="mdlg" aria-label="Ver imagem">
+  <div class="mh"><span id="mPos"></span><button class="x" type="button" data-close aria-label="Fechar">✕</button></div>
+  <div id="mGrande"></div>
+  <div class="mnav"><button class="sec" type="button" id="mAnt" aria-label="Imagem anterior">←</button><div class="votos" id="mVotos"></div><button class="sec" type="button" id="mProx" aria-label="Próxima imagem">→</button></div>
+</dialog>
 
 <dialog id="gdlg">
   <form id="gform" method="dialog">
