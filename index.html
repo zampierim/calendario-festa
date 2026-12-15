@@ -198,8 +198,8 @@ textarea.in{min-height:90px;resize:vertical}
   <form id="form" method="dialog">
     <div class="mh"><h3 id="dlgTitle">Nova publicação</h3><button class="x" type="button" data-close aria-label="Fechar">✕</button></div>
     <div class="two">
-      <label>DATA<input class="in" type="date" id="fData" required></label>
-      <label>TÍTULO / CHAMADA<input class="in" id="fTitulo" placeholder="Ex: Abriu o 1º lote" required></label>
+      <label>DATA<input class="in" type="date" id="fData"></label>
+      <label>TÍTULO / CHAMADA<input class="in" id="fTitulo" placeholder="Ex: Abriu o 1º lote"></label>
     </div>
     <label>FORMATO<select class="in" id="fFormato"></select></label>
     <div class="lab" id="imgBox">IMAGEM
@@ -213,8 +213,8 @@ textarea.in{min-height:90px;resize:vertical}
     <label>BRIEFING<textarea class="in" id="fBrief" placeholder="Objetivo, público, mensagem principal, referências e o que precisa aparecer na peça…"></textarea></label>
     <div class="foot">
       <button class="sec del" type="button" id="delBtn" hidden>Excluir</button>
-      <button class="sec" type="button" data-close>Fechar</button>
-      <button class="primary" type="submit">Salvar</button>
+      <span class="hint" style="align-self:center">Salva sozinho</span>
+      <button class="primary" type="submit">Pronto</button>
     </div>
   </form>
 </dialog>
@@ -225,7 +225,7 @@ textarea.in{min-height:90px;resize:vertical}
     <label>NOME DA FESTA<input class="in" id="pNome" placeholder="Ex: Baile de Máscaras"></label>
     <label>DATA DA FESTA<input class="in" type="date" id="pData"></label>
     <label>IDEIA DA COMUNICAÇÃO<textarea class="in" id="pDesc" placeholder="Uma ou duas frases sobre o conceito da campanha"></textarea></label>
-    <div class="foot"><button class="sec" type="button" data-close>Fechar</button><button class="primary" type="submit">Salvar</button></div>
+    <div class="foot"><span class="hint" style="align-self:center">Salva sozinho</span><button class="primary" type="submit">Pronto</button></div>
   </form>
 </dialog>
 
@@ -246,7 +246,6 @@ const DEST=[['instagram','Instagram'],['tiktok','TikTok'],['whatsapp','WhatsApp'
 const STATUS=['Rascunho','Em análise','Aprovado','Agendado','Publicado'];
 const MES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const DOW=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
-const LS='festa-calendario-v1';
 /* Configuração do Firebase da festa (Configurações do projeto > Seus apps > Web) */
 const FB_CONFIG={apiKey:"AIzaSyDGo41KFhQYS1UTYQfdjLLMES311TeELT0",authDomain:"calendario-festa-mbgrv.firebaseapp.com",projectId:"calendario-festa-mbgrv",storageBucket:"calendario-festa-mbgrv.firebasestorage.app",messagingSenderId:"656825668755",appId:"1:656825668755:web:371f191389e1a606602966"};
 const $=id=>document.getElementById(id);
@@ -260,17 +259,35 @@ const destName=k=>(DEST.find(f=>f[0]===k)||['',k])[1];
 let posts=[],party={nome:'',data:'',desc:''};
 let view=new Date();view.setDate(1);
 let fFmt='all',fDest='all',q='';
-let db=null,assets=null,fdb=null,mode='local';
+let fdb=null,partyReady=false,lastErr=false,pending=0;
+const meta={pend:false,cache:true};
 const imgCache={},imgLoading={};
 
 /* ---------- armazenamento ---------- */
 function setSync(t,err){$('sync').className='sync'+(err?' err':'');$('sync').querySelector('span').textContent=t}
-function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s){posts=s.posts||[];party=s.party||party}setSync('Salvo neste navegador')}catch(e){setSync('Este navegador não deixa salvar',true)}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({posts,party}));setSync('Salvo neste navegador')}catch(e){setSync('Não consegui salvar',true)}}
-async function savePost(p){if(mode==='fb'){setSync('Salvando…');try{await fdb.collection('festa_posts').doc(p.id).set(p);setSync('Salvo na nuvem')}catch(e){setSync('Não consegui salvar',true);toast('Não consegui salvar. Confira a internet.')}}else if(mode==='db'){setSync('Salvando…');try{await db.doc('posts/'+p.id).set(p);setSync('Salvo na nuvem')}catch(e){setSync('Não consegui salvar',true);toast('Não consegui salvar. Você tem permissão de edição?')}}else saveLocal()}
-async function removePost(id,imgKey){if(mode==='fb'){try{await fdb.collection('festa_posts').doc(id).delete();if(imgKey)await fdb.collection('festa_imagens').doc(imgKey).delete();setSync('Salvo na nuvem')}catch(e){setSync('Não consegui excluir',true)}}else if(mode==='db'){try{await db.doc('posts/'+id).delete();setSync('Salvo na nuvem')}catch(e){setSync('Não consegui excluir',true)}}else saveLocal()}
-async function saveParty(){if(mode==='fb'){try{await fdb.collection('festa_config').doc('festa').set(party);setSync('Salvo na nuvem')}catch(e){setSync('Não consegui salvar',true)}}else if(mode==='db'){try{await db.doc('config/festa').set(party);setSync('Salvo na nuvem')}catch(e){setSync('Não consegui salvar',true)}}else saveLocal()}
-function imgSrc(p){if(p.imgKey){if(imgCache[p.imgKey])return imgCache[p.imgKey];if(fdb&&!imgLoading[p.imgKey]){imgLoading[p.imgKey]=1;fdb.collection('festa_imagens').doc(p.imgKey).get().then(s=>{const d=s.exists&&s.data().data;if(d&&d.startsWith('data:image/')){imgCache[p.imgKey]=d;render()}}).catch(()=>{imgLoading[p.imgKey]=0})}return ''}if(p.imgId)return '/_blob/'+encodeURIComponent(p.imgId);if(p.img&&p.img.startsWith('data:image/'))return p.img;return ''}
+function refreshSync(){
+  if(lastErr)return setSync('Não consegui salvar',true);
+  const busy=pending>0||meta.pend;
+  if(!navigator.onLine)return setSync(busy?'Sem internet. Envia quando voltar':'Sem internet',true);
+  if(busy)return setSync('Salvando…');
+  setSync(meta.cache?'Conectando…':'Salvo na nuvem');
+}
+/* Toda gravação passa por aqui. O Firestore guarda no aparelho na hora e envia assim que houver internet. */
+function track(promise){
+  pending++;refreshSync();
+  return promise.then(()=>{lastErr=false},e=>{console.error(e);lastErr=true;toast('Não consegui salvar. Tente de novo.')}).finally(()=>{pending--;refreshSync()});
+}
+const newId=k=>k+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function savePost(p){const c={...p};delete c._dead;return track(fdb.collection('festa_posts').doc(p.id).set(c))}
+function removeImg(key){if(key)track(fdb.collection('festa_imagens').doc(key).delete())}
+function removePost(id,key){track(fdb.collection('festa_posts').doc(id).delete());removeImg(key)}
+function saveParty(){return track(fdb.collection('festa_config').doc('festa').set(party))}
+function imgSrc(p){
+  const k=p.imgKey;if(!k)return '';
+  if(imgCache[k])return imgCache[k];
+  if(fdb&&!imgLoading[k]){imgLoading[k]=1;fdb.collection('festa_imagens').doc(k).get().then(s=>{const d=s.exists&&s.data().data;if(d&&d.startsWith('data:image/')){imgCache[k]=d;render();if($('dlg').open)drawImg()}}).catch(()=>{imgLoading[k]=0})}
+  return '';
+}
 
 /* ---------- desenho ---------- */
 function filtered(){return posts.filter(p=>(fFmt==='all'||p.formato===fFmt)&&(fDest==='all'||(p.destinos||[]).includes(fDest))&&(!q||(p.titulo+' '+(p.legenda||'')).toLowerCase().includes(q)))}
@@ -308,49 +325,67 @@ function render(){
 }
 
 /* ---------- modal ---------- */
-let editing=null,draft={};
+let editing=null,draft={},lastSaved='',saveT,partyT,clickT,destPend=null;
 function chips(el,items,sel,multi){el.innerHTML=items.map(([k,n])=>`<button type="button" class="opt${(multi?sel.includes(k):sel===k)?' on':''}${multi&&draft.principal===k?' main':''}" data-k="${k}">${n}</button>`).join('')}
 function drawOpts(){chips($('fDest'),DEST,draft.destinos,true);chips($('fStatus'),STATUS.map((s,i)=>[String(i),s]),String(draft.status),false);drawImg()}
-function drawImg(){const src=draft._preview||imgSrc(draft);$('dropIn').innerHTML=src?`<img src="${esc(src)}" alt=""><span class="hint">Clique para trocar</span>`:'<b>Arraste a imagem para cá</b>ou clique para escolher no computador<br><span class="hint">PNG, JPG, WEBP ou GIF</span>';$('rmImg').hidden=!src;$('imgBox').hidden=draft.formato==='marco'}
+function drawImg(){const src=imgSrc(draft);$('dropIn').innerHTML=src?`<img src="${esc(src)}" alt=""><span class="hint">Clique para trocar</span>`:'<b>Arraste a imagem para cá</b>ou clique para escolher no computador<br><span class="hint">PNG, JPG, WEBP ou GIF</span>';$('rmImg').hidden=!src;$('imgBox').hidden=draft.formato==='marco'}
 function open(p,date){
+  if(!fdb)return toast('Ainda conectando ao banco. Tente em um instante.');
   editing=p||null;
-  draft=p?{...p,destinos:[...(p.destinos||[])]}:{id:'',data:date||today,titulo:'',formato:'estatico',img:'',imgId:'',link:'',legenda:'',destinos:[],principal:'',status:0,briefing:''};
+  draft=p?{...p,destinos:[...(p.destinos||[])]}:{id:'',data:date||today,titulo:'',formato:'estatico',imgKey:'',link:'',legenda:'',destinos:[],principal:'',status:0,briefing:''};
   $('dlgTitle').textContent=p?'Editar publicação':'Nova publicação';
   $('fData').value=draft.data;$('fTitulo').value=draft.titulo;$('fLink').value=draft.link||'';$('fLegenda').value=draft.legenda||'';$('fBrief').value=draft.briefing||'';
   $('fFormato').innerHTML=FMT.map(([k,n])=>`<option value="${k}"${draft.formato===k?' selected':''}>${n}</option>`).join('');
-  $('delBtn').hidden=!p;drawOpts();$('dlg').showModal();
+  $('delBtn').hidden=!p;drawOpts();lastSaved=p?JSON.stringify(collect()):'';$('dlg').showModal();
 }
 async function takeFile(f){
   if(!f||!f.type.startsWith('image/'))return toast('Escolha um arquivo de imagem');
-  const blob=await shrink(f);draft._blob=blob;draft._preview=URL.createObjectURL(blob);drawImg();
+  const d=draft;
+  let data='';
+  if(f.type==='image/gif'&&f.size<650000)data=await toDataURL(f);
+  else for(const [m,ql] of [[1200,.82],[800,.7],[600,.6],[400,.5]]){const b=await shrink(f,m,ql);if(!b)break;data=await toDataURL(b);if(data.length<900000)break}
+  if(!data)return toast('Este tipo de imagem não abre aqui. Use PNG ou JPG.');
+  if(d._dead)return;
+  const old=d.imgKey,key=newId('i');
+  imgCache[key]=data;track(fdb.collection('festa_imagens').doc(key).set({data}));
+  d.imgKey=key;
+  if(draft===d&&$('dlg').open){drawImg();commit()}else store(d);
+  removeImg(old);
 }
-function shrink(f,max=1200,qual=.82){return new Promise(res=>{if(f.type==='image/gif'&&max===1200)return res(f);const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b||f),'image/jpeg',qual)};im.onerror=()=>res(f);im.src=URL.createObjectURL(f)})}
+function shrink(f,max,qual){return new Promise(res=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas'),x=c.getContext('2d');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);c.toBlob(res,'image/jpeg',qual)};im.onerror=()=>res(null);im.src=URL.createObjectURL(f)})}
 const toDataURL=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
 
-async function submit(e){
-  e.preventDefault();
-  const p={...draft,data:$('fData').value,titulo:$('fTitulo').value.trim(),formato:$('fFormato').value,link:$('fLink').value.trim(),legenda:$('fLegenda').value,briefing:$('fBrief').value};
-  if(!p.data||!p.titulo)return toast('Preencha data e título');
-  if(!p.id)p.id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const oldKey=editing&&editing.imgKey;
-  if(p._blob){
-    if(mode==='fb'){
-      setSync('Enviando imagem…');
-      let data=await toDataURL(p._blob);
-      if(data.length>900000)data=await toDataURL(await shrink(p._blob,800,.7));
-      if(data.length>900000)return toast('Imagem grande demais. Tente uma menor.');
-      const key='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      try{await fdb.collection('festa_imagens').doc(key).set({data});imgCache[key]=data;p.imgKey=key;p.img='';p.imgId=''}catch(err){toast('Não consegui enviar a imagem');setSync('Erro ao enviar imagem',true);return}
-    }
-    else if(mode==='db'&&assets){try{setSync('Enviando imagem…');const r=await assets.upload(p._blob);p.imgId=r.id;p.img=''}catch(err){toast('Não consegui enviar a imagem');setSync('Erro ao enviar imagem',true);return}}
-    else{p.img=await toDataURL(p._blob);p.imgId=''}
-  }
+/* Salva sozinho: cada mudança no formulário vai para o banco */
+function collect(){
+  const p={...draft,data:$('fData').value||draft.data,titulo:$('fTitulo').value.trim(),formato:$('fFormato').value,link:$('fLink').value.trim(),legenda:$('fLegenda').value,briefing:$('fBrief').value};
   if(p.principal&&!p.destinos.includes(p.principal))p.principal='';
-  delete p._blob;delete p._preview;
-  if(mode==='fb'&&oldKey&&oldKey!==p.imgKey)fdb.collection('festa_imagens').doc(oldKey).delete().catch(()=>{});
-  const i=posts.findIndex(x=>x.id===p.id);if(i>=0)posts[i]=p;else posts.push(p);
-  $('dlg').close();view=new Date(p.data+'T12:00');view.setDate(1);render();savePost(p);
+  return p;
 }
+function store(d){
+  if(!d.id)d.id=newId('p');
+  const p={...d,destinos:[...d.destinos],titulo:d.titulo||'Sem título'};
+  const i=posts.findIndex(x=>x.id===p.id);if(i>=0)posts[i]=p;else posts.push(p);
+  render();savePost(p);
+}
+function commit(){
+  clearTimeout(saveT);
+  if(draft._dead)return;
+  if(destPend)destPend();
+  const p=collect();
+  if(!p.id&&!(p.titulo||p.link||p.legenda.trim()||p.briefing.trim()||p.imgKey||p.destinos.length))return;
+  if(JSON.stringify(p)===lastSaved)return;
+  Object.assign(draft,p);store(draft);lastSaved=JSON.stringify(collect());
+  $('delBtn').hidden=false;
+}
+function later(){clearTimeout(saveT);saveT=setTimeout(commit,500)}
+function commitParty(){
+  clearTimeout(partyT);
+  const n={nome:$('pNome').value.trim(),data:$('pData').value,desc:$('pDesc').value.trim()};
+  if(n.nome===party.nome&&n.data===party.data&&n.desc===party.desc)return;
+  if(n.data&&n.data!==party.data){view=new Date(n.data+'T12:00');view.setDate(1)}
+  party=n;render();saveParty();
+}
+function flush(){if($('dlg').open)commit();if($('pdlg').open)commitParty()}
 
 /* ---------- eventos ---------- */
 $('grid').addEventListener('click',e=>{
@@ -369,12 +404,17 @@ $('next').addEventListener('click',()=>{view.setMonth(view.getMonth()+1);render(
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
 $('newBtn').addEventListener('click',()=>open(null,monthKey()===today.slice(0,7)?today:monthKey()+'-01'));
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-$('form').addEventListener('submit',submit);
+$('form').addEventListener('submit',e=>{e.preventDefault();$('dlg').close()});
+$('form').addEventListener('input',later);
+$('dlg').addEventListener('close',()=>{commit();if(draft.id&&!draft._dead){view=new Date(draft.data+'T12:00');view.setDate(1);render()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+window.addEventListener('pagehide',flush);
+window.addEventListener('beforeunload',e=>{flush();if(pending>0){e.preventDefault();e.returnValue=''}});
+window.addEventListener('online',refreshSync);window.addEventListener('offline',refreshSync);
 $('fFormato').addEventListener('change',e=>{draft.formato=e.target.value;drawImg()});
-let clickT;
-$('fDest').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;clearTimeout(clickT);clickT=setTimeout(()=>{draft.destinos=draft.destinos.includes(k)?draft.destinos.filter(x=>x!==k):[...draft.destinos,k];drawOpts()},220)});
-$('fDest').addEventListener('dblclick',e=>{const b=e.target.closest('[data-k]');if(!b)return;clearTimeout(clickT);const k=b.dataset.k;if(!draft.destinos.includes(k))draft.destinos.push(k);draft.principal=draft.principal===k?'':k;drawOpts()});
-$('fStatus').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){draft.status=+b.dataset.k;drawOpts()}});
+$('fDest').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(destPend&&destPend.k!==k)destPend();clearTimeout(clickT);destPend=()=>{clearTimeout(clickT);destPend=null;draft.destinos=draft.destinos.includes(k)?draft.destinos.filter(x=>x!==k):[...draft.destinos,k];drawOpts()};destPend.k=k;clickT=setTimeout(()=>{destPend&&destPend();later()},220)});
+$('fDest').addEventListener('dblclick',e=>{const b=e.target.closest('[data-k]');if(!b)return;clearTimeout(clickT);destPend=null;const k=b.dataset.k;if(!draft.destinos.includes(k))draft.destinos.push(k);draft.principal=draft.principal===k?'':k;drawOpts();later()});
+$('fStatus').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){draft.status=+b.dataset.k;drawOpts();later()}});
 const drop=$('drop');
 drop.addEventListener('click',()=>$('file').click());
 drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}});
@@ -382,37 +422,33 @@ drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over
 drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
 drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');takeFile(e.dataTransfer.files[0])});
 $('file').addEventListener('change',e=>{takeFile(e.target.files[0]);e.target.value=''});
-$('rmImg').addEventListener('click',()=>{draft.img='';draft.imgId='';draft.imgKey='';draft._blob=null;draft._preview='';drawImg()});
+$('rmImg').addEventListener('click',()=>{const k=draft.imgKey;draft.imgKey='';drawImg();commit();removeImg(k)});
 $('delBtn').addEventListener('click',()=>{$('cdlg').returnValue='';$('cdlg').showModal()});
-$('cdlg').addEventListener('close',()=>{if($('cdlg').returnValue!=='yes'||!editing)return;const id=editing.id,key=editing.imgKey;posts=posts.filter(x=>x.id!==id);$('dlg').close();render();removePost(id,key)});
-function openParty(){$('pNome').value=party.nome;$('pData').value=party.data;$('pDesc').value=party.desc;$('pdlg').showModal()}
+$('cdlg').addEventListener('close',()=>{if($('cdlg').returnValue!=='yes'||!draft.id)return;const id=draft.id,key=draft.imgKey;draft._dead=true;clearTimeout(saveT);posts=posts.filter(x=>x.id!==id);$('dlg').close();render();removePost(id,key)});
+function openParty(){if(!partyReady)return toast('Ainda conectando ao banco. Tente em um instante.');$('pNome').value=party.nome;$('pData').value=party.data;$('pDesc').value=party.desc;$('pdlg').showModal()}
 $('editParty').addEventListener('click',openParty);$('logo').addEventListener('click',openParty);
-$('pform').addEventListener('submit',e=>{e.preventDefault();party={nome:$('pNome').value.trim(),data:$('pData').value,desc:$('pDesc').value.trim()};$('pdlg').close();if(party.data){view=new Date(party.data+'T12:00');view.setDate(1)}render();saveParty()});
+$('pform').addEventListener('submit',e=>{e.preventDefault();$('pdlg').close()});
+$('pform').addEventListener('input',()=>{clearTimeout(partyT);partyT=setTimeout(commitParty,500)});
+$('pdlg').addEventListener('close',commitParty);
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(tt);tt=setTimeout(()=>el.style.display='none',2200)}
 
 /* ---------- início ---------- */
 render();
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-if(FB_CONFIG){
+const V='https://www.gstatic.com/firebasejs/10.12.0/';
+async function connect(){
   setSync('Conectando…');
-  const V='https://www.gstatic.com/firebasejs/10.12.0/';
-  loadScript(V+'firebase-app-compat.js').then(()=>loadScript(V+'firebase-firestore-compat.js')).then(()=>{
-    firebase.initializeApp(FB_CONFIG);fdb=firebase.firestore();mode='fb';
-    fdb.collection('festa_posts').onSnapshot(s=>{posts=s.docs.map(x=>({...x.data()}));render();if(!s.metadata.hasPendingWrites)setSync('Salvo na nuvem')},e=>{console.error(e);setSync('Sem acesso ao banco',true)});
-    fdb.collection('festa_config').doc('festa').onSnapshot(s=>{if(s.exists){party={nome:'',data:'',desc:'',...s.data()};render()}},()=>{});
-  }).catch(()=>setSync('Sem conexão com a nuvem',true));
-}else if(window.claude&&typeof window.claude.use==='function'){
-  setSync('Conectando…');
-  let gotData=false;
-  const timer=setTimeout(()=>{if(!gotData)setSync('Sem conexão com a nuvem',true)},10000);
-  window.claude.use('db').then(async d=>{
-    if(!d){clearTimeout(timer);mode='local';loadLocal();render();return}
-    db=d;mode='db';
-    try{assets=await window.claude.use('assets')}catch(e){assets=null}
-    db.collection('posts').onSnapshot(s=>{gotData=true;clearTimeout(timer);posts=s.docs.map(x=>({...x.data()}));render();setSync('Salvo na nuvem')},()=>setSync('Erro ao ler a nuvem',true));
-    db.doc('config/festa').onSnapshot(s=>{if(s.exists){party={nome:'',data:'',desc:'',...s.data()};render()}},()=>{});
-  }).catch(()=>{clearTimeout(timer);mode='local';loadLocal();render()});
-}else{loadLocal();render()}
+  try{if(!window.firebase)await loadScript(V+'firebase-app-compat.js');if(!firebase.firestore)await loadScript(V+'firebase-firestore-compat.js')}
+  catch(e){setSync('Sem conexão com a nuvem',true);setTimeout(connect,5000);return}
+  firebase.initializeApp(FB_CONFIG);
+  const f=firebase.firestore();
+  try{await f.enablePersistence({synchronizeTabs:true})}catch(e){console.warn('Sem cópia no aparelho',e.code)}
+  fdb=f;
+  const fail=e=>{console.error(e);lastErr=true;setSync('Sem acesso ao banco',true)};
+  f.collection('festa_posts').onSnapshot({includeMetadataChanges:true},s=>{meta.pend=s.metadata.hasPendingWrites;meta.cache=s.metadata.fromCache;posts=s.docs.map(x=>({...x.data()}));render();refreshSync()},fail);
+  f.collection('festa_config').doc('festa').onSnapshot({includeMetadataChanges:true},s=>{if(s.exists)party={nome:'',data:'',desc:'',...s.data()};if(s.exists||!s.metadata.fromCache)partyReady=true;render()},fail);
+}
+connect();
 }
 </script>
 </body>
