@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Só as coleções do calendário da festa. Qualquer pessoa com o link do site lê e edita.
+    match /festa_posts/{id} { allow read, write: if true; }
+    match /festa_config/{id} { allow read, write: if true; }
+    match /festa_imagens/{id} { allow read, write: if request.resource == null || request.resource.data.data.size() < 1000000; }
+  }
+}
