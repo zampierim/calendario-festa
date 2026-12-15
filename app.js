@@ -153,7 +153,7 @@ function commitParty(){
   if(n.data&&n.data!==party.data){view=new Date(n.data+'T12:00');view.setDate(1)}
   party=n;render();saveParty();
 }
-function flush(){if($('dlg').open)commit();if($('pdlg').open)commitParty();if($('gdlg').open)gCommit()}
+function flush(){if($('dlg').open)commit();if($('pdlg').open)commitParty();if($('gdlg').open)gCommit();saveNote()}
 
 /* ---------- eventos ---------- */
 $('grid').addEventListener('click',e=>{

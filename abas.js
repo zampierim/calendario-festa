@@ -5,10 +5,10 @@ const TABS=['calendario','checklist','identidade','moodboard'];
 let tab='calendario';
 function setHTML(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 function showTab(t){
-  tab=TABS.includes(t)?t:'calendario';
+  endNote();tab=TABS.includes(t)?t:'calendario';
   document.querySelectorAll('[data-page]').forEach(e=>e.hidden=e.dataset.page!==tab);
   document.querySelectorAll('#nav [data-tab]').forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'page':'false');if(on)$('nav').scrollLeft+=b.getBoundingClientRect().left-$('nav').getBoundingClientRect().left-40});
-  drawMood();
+  drawMood();if(tab==='moodboard'&&modo==='tela'&&!fitted&&mood.length)fit();
 }
 $('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)location.hash=b.dataset.tab});
 window.addEventListener('hashchange',()=>{showTab(location.hash.slice(1));scrollTo(0,0)});
@@ -189,9 +189,11 @@ const nomePasta=k=>PASTAS.find(p=>p[0]===k)[1].replace(/^[♥✕] /,'');
 const naPasta=k=>mood.filter(m=>pasta(m)===k).sort((a,b)=>(b.ord||0)-(a.ord||0));
 const mSave=o=>{upsert(mood,o);putDoc('festa_mood',o)};
 const remember=(id,before)=>{hist.push({id,before:before?{...before}:null});if(hist.length>60)hist.shift();$('mUndo').disabled=false};
+const rememberAll=l=>{hist.push({todos:l});$('mUndo').disabled=false};
 const votos=m=>`<button type="button" data-v="sim" class="${m.voto==='sim'?'on':''}" aria-pressed="${m.voto==='sim'}">♥ Legal</button><button type="button" data-v="nao" class="${m.voto==='nao'?'on':''}" aria-pressed="${m.voto==='nao'}">✕ Não</button>`;
 function drawMood(){
   if(tab!=='moodboard')return;
+  if(modo==='tela')return drawTela();
   setHTML($('mPastas'),PASTAS.map(([k,n])=>{const l=naPasta(k);return `<button type="button" class="pasta${mF===k?' on':''}" data-p="${k}" aria-pressed="${mF===k}"><span class="capas">${l.filter(m=>m.imgKey).slice(0,3).map(m=>{const s=imgSrc(m);return s?`<img src="${esc(s)}" alt="" draggable="false">`:'<i></i>'}).join('')||'<i></i>'}</span><b>${n}</b><small>${l.length} ${l.length===1?'imagem':'imagens'}</small></button>`}).join(''));
   const l=naPasta(mF),g=$('mGal'),ids=new Set(l.map(m=>m.id));
   for(const [id,el] of mEls)if(!ids.has(id)){mEls.delete(id);el.remove()}
@@ -223,24 +225,27 @@ function delMood(id){
   remember(id,m);mood=mood.filter(x=>x.id!==id);delDoc('festa_mood',id);removeImg(m.imgKey);drawMood();toast('Excluída. Clique em Desfazer para voltar');
 }
 function undo(){
-  const h=hist.pop();$('mUndo').disabled=!hist.length;if(!h)return;
+  endNote();const h=hist.pop();$('mUndo').disabled=!hist.length;if(!h)return;
+  if(h.todos){for(const b of h.todos)if(mGet(b.id))mSave({...b});return drawMood()}
   const cur=mGet(h.id),b=h.before;
   if(b){
     if(!cur&&b.imgKey&&imgCache[b.imgKey])track(fdb.collection('festa_imagens').doc(b.imgKey).set({data:imgCache[b.imgKey]}));
-    mSave({...b});mF=pasta(b);
+    mSave({...b});mF=pasta(b);sel=h.id;
   }else if(cur){mood=mood.filter(x=>x.id!==h.id);delDoc('festa_mood',h.id);removeImg(cur.imgKey)}
   drawMood();
 }
-async function addMood(fs,k=mF){
+async function addMood(fs,k=modo==='tela'?'?':mF,at){
   if(!ready())return;
   fs=fs.filter(f=>f.type.startsWith('image/'));
   if(!fs.length)return toast('Isso não é um arquivo de imagem. De um site, copie a imagem e cole aqui.');
-  let n=0;
+  const naTela=modo==='tela',p=at||(naTela?center():null);let n=0;if(naTela){cF='all';semLugar()}
   for(const f of fs){
     const r=await addImage(f);if(!r)continue;
-    const o={id:newId('m'),tipo:'img',imgKey:r.key,w:r.w,h:r.h,ord:Math.max(0,...mood.map(m=>m.ord||0))+1,voto:k==='?'?'':k};
-    n++;remember(o.id,null);mSave(o);drawMood();
+    const s=caber(r.w,r.h);
+    const o={id:newId('m'),tipo:'img',imgKey:r.key,...s,...(p?vaga(s.w,s.h,p):{}),ord:Math.max(0,...mood.map(m=>m.ord||0))+1,voto:k==='?'?'':k};
+    n++;remember(o.id,null);mSave(o);if(naTela){sel=o.id;fitted=true}drawMood();
   }
+  if(naTela&&n){const m=mGet(sel),r=mb.getBoundingClientRect();if(m&&(m.x*mv.z+mv.x<0||m.y*mv.z+mv.y<0||(m.x+m.w)*mv.z+mv.x>r.width||(m.y+m.h)*mv.z+mv.y>r.height))fit();return}
   if(n)toast((n===1?'1 imagem em ':n+' imagens em ')+nomePasta(k));
 }
 /* ver grande e decidir em sequência */
@@ -284,12 +289,12 @@ mPag.addEventListener('drop',e=>{
   if(id){if(p)mover(id,p.dataset.p,true)}else addMood([...e.dataTransfer.files],p?p.dataset.p:mF);
 });
 document.addEventListener('paste',e=>{
-  if(tab!=='moodboard'||document.querySelector('dialog[open]'))return;
+  if(tab!=='moodboard'||noteId||document.querySelector('dialog[open]'))return;
   const l=[...e.clipboardData.files];if(l.length){e.preventDefault();addMood(l)}
   else toast('Não achei imagem no que foi copiado. Clique com o botão direito na foto e escolha "Copiar imagem".');
 });
 document.addEventListener('keydown',e=>{
-  if(tab==='moodboard'&&!document.querySelector('dialog[open]')&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
+  if(tab==='moodboard'&&!noteId&&!document.querySelector('dialog[open]')&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
 });
 
 /* ---------- início ---------- */
@@ -309,6 +314,12 @@ async function connect(){
   f.collection('festa_config').doc('festa').onSnapshot({includeMetadataChanges:true},s=>{if(s.exists)party={nome:'',data:'',desc:'',...s.data()};if(s.exists||!s.metadata.fromCache)partyReady=true;render();drawCheck();drawGuia()},fail);
   f.collection('festa_itens').onSnapshot(s=>{itens=data(s);drawCheck()},fail);
   f.collection('festa_guia').onSnapshot(s=>{guia=data(s);drawGuia()},fail);
-  f.collection('festa_mood').onSnapshot(s=>{mood=data(s);drawMood()},fail);
+  f.collection('festa_mood').onSnapshot(s=>{
+    let l=data(s);
+    if(act&&act.on)l=l.map(m=>m.id===act.id?act.cur:m); /* não solta a imagem que está na mão */
+    if(noteId&&!l.some(m=>m.id===noteId)){const n=mGet(noteId);if(n)l.push(n)}
+    mood=l;drawMood();if(tab==='moodboard'&&modo==='tela'&&!fitted&&mood.length)fit();
+  },fail);
 }
+try{setModo(localStorage.getItem('festa-mood-modo'))}catch(e){setModo('tela')}
 render();drawCheck();drawGuia();showTab(location.hash.slice(1));connect();
