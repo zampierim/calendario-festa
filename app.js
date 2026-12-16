@@ -67,6 +67,13 @@ async function addImage(f){
 /* ---------- desenho ---------- */
 function filtered(){return posts.filter(p=>(fFmt==='all'||p.formato===fFmt)&&(fDest==='all'||(p.destinos||[]).includes(fDest))&&(!q||(p.titulo+' '+(p.legenda||'')).toLowerCase().includes(q)))}
 function monthKey(){return view.getFullYear()+'-'+pad(view.getMonth()+1)}
+/* Espaços do dia: cada imagem fica onde foi colocada (pos); sem pos, vai para o primeiro livre. Passou de 3, abre outra fileira no mesmo dia. */
+function vagas(ds){
+  const l=posts.filter(p=>p.data===ds&&p.formato!=='marco').sort((a,b)=>a.id<b.id?-1:1),v=[],resto=[];
+  for(const p of l)if(p.pos>=0&&!v[p.pos])v[p.pos]=p;else resto.push(p);
+  for(const p of resto){let i=0;while(v[i])i++;v[i]=p}
+  return Array.from({length:Math.max(3,Math.ceil(v.length/3)*3)},(_,i)=>v[i]||null);
+}
 function render(){
   const mk=monthKey(),inMonth=posts.filter(p=>p.data.startsWith(mk));
   $('heroMonth').textContent=(MES[view.getMonth()]+' '+view.getFullYear()).toUpperCase();
@@ -78,25 +85,24 @@ function render(){
   if(party.data){const diff=Math.round((new Date(party.data+'T12:00')-new Date(today+'T12:00'))/864e5);$('countWrap').hidden=false;$('count').textContent=diff>0?diff:diff===0?'Hoje':'Já foi';$('countLbl').textContent=diff>0?(diff===1?'dia para a festa':'dias para a festa'):diff===0?'é o dia da festa':'a festa foi em '+party.data.split('-').reverse().join('/')}else $('countWrap').hidden=true;
   // chips
   $('fmtChips').innerHTML=[['all','Todos'],...FMT.filter(f=>f[0]!=='marco')].map(([k,n])=>`<button type="button" data-f="${k}" class="${fFmt===k?'on':''}">${n} <b>${k==='all'?inMonth.filter(p=>p.formato!=='marco').length:inMonth.filter(p=>p.formato===k).length}</b></button>`).join('');
-  // grade
-  const list=filtered().filter(p=>p.data.startsWith(mk));
-  const first=new Date(view.getFullYear(),view.getMonth(),1).getDay(),days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
-  let h=DOW.map(d=>`<div class="dow">${d.toUpperCase()}</div>`).join('');
-  for(let i=0;i<first;i++)h+='<div class="day out"></div>';
+  // feed: uma linha por dia, três espaços por linha
+  const list=filtered().filter(p=>p.data.startsWith(mk)),ok=new Set(list.map(p=>p.id)),filtro=fFmt!=='all'||fDest!=='all'||!!q;
+  const days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+  let h='';
   for(let d=1;d<=days;d++){
-    const ds=mk+'-'+pad(d),items=list.filter(p=>p.data===ds).sort((a,b)=>(a.formato==='marco'?-1:0)-(b.formato==='marco'?-1:0));
-    const isParty=party.data===ds;
-    h+=`<div class="day${ds===today?' today':''}${isParty?' party':''}" data-day="${ds}" title="Adicionar publicação em ${d}/${view.getMonth()+1}"><span class="n">${d}</span>${isParty?'<span class="tag">DIA DA FESTA</span>':''}`;
-    items.slice(0,2).forEach(p=>{const src=imgSrc(p),m=p.formato==='marco';
-      h+=`<button type="button" class="post${m?' mark':''}" data-id="${esc(p.id)}">${src&&!m?`<img src="${esc(src)}" alt="">`:''}${!src&&!m?'<span class="ph"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg></span>':''}<span class="dot s${p.status||0}" data-adv="${esc(p.id)}" title="${STATUS[p.status||0]}. Clique para avançar"><i></i></span><span class="t">${esc(p.titulo)}</span><span class="f">${m?'DATA IMPORTANTE':esc(fmtName(p.formato))}</span></button>`});
-    if(items.length>2)h+=`<span class="more">+${items.length-2} mais</span>`;
-    h+='</div>';
+    const ds=mk+'-'+pad(d),isParty=party.data===ds,marcos=list.filter(p=>p.data===ds&&p.formato==='marco'),vs=vagas(ds).map(p=>p&&ok.has(p.id)?p:null),tem=vs.some(Boolean);
+    if(filtro&&!tem&&!marcos.length)continue;
+    const quando=d+' de '+MES[view.getMonth()].toLowerCase();
+    h+=`<div class="dia${tem?'':' vazio'}${ds===today?' today':''}${isParty?' party':''}" data-day="${ds}"><div class="dl"><b>${d}</b><small>${DOW[new Date(ds+'T12:00').getDay()].toUpperCase()}</small>${ds===today?'<span class="tag">HOJE</span>':''}${isParty?'<span class="tag">DIA DA FESTA</span>':''}${marcos.map(p=>`<button type="button" class="marco" data-id="${esc(p.id)}">${esc(p.titulo)}</button>`).join('')}</div><div class="tres">${vs.map((p,i)=>{
+      if(!p)return filtro?'<span></span>':`<button type="button" class="vaga" data-vaga="${i}" aria-label="Adicionar imagem em ${quando}, espaço ${i+1}">+</button>`;
+      const src=imgSrc(p);
+      return `<button type="button" class="post" data-id="${esc(p.id)}">${src?`<img src="${esc(src)}" alt="">`:'<span class="ph"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg></span>'}<span class="dot s${p.status||0}" data-adv="${esc(p.id)}" title="${STATUS[p.status||0]}. Clique para avançar"><i></i></span>${p.titulo==='Sem título'?'':`<span class="t">${esc(p.titulo)}</span>`}<span class="f">${esc(fmtName(p.formato))}</span></button>`}).join('')}</div></div>`;
   }
-  $('grid').innerHTML=h;
+  $('grid').innerHTML=h||'<div class="empty">Nada neste mês com esses filtros.</div>';
   $('legend').innerHTML='Status:'+STATUS.map((s,i)=>`<span class="st s${i}">${s}</span>`).join('')+'<span>Clique na bolinha do card para avançar.</span>';
   // lista
   const rows=list.slice().sort((a,b)=>a.data.localeCompare(b.data));
-  $('rows').innerHTML=rows.length?rows.map(p=>{const d=new Date(p.data+'T12:00'),src=imgSrc(p);return `<button type="button" class="row" data-id="${esc(p.id)}"><div class="d">${pad(d.getDate())}<small>${DOW[d.getDay()].toUpperCase()}</small></div><div class="thumb">${src?`<img src="${esc(src)}" alt="">`:''}</div><div><div class="ti">${esc(p.titulo)}</div><div class="le">${esc(p.legenda||'Sem legenda')}</div><div class="ds">${esc(fmtName(p.formato))}${(p.destinos||[]).length?' · '+p.destinos.map(k=>esc(destName(k))+(k===p.principal?' ★':'')).join(', '):''}</div></div><span class="st s${p.status||0}">${STATUS[p.status||0]}</span></button>`}).join(''):`<div class="empty">${posts.length?'Nada neste mês com esses filtros.':'Nenhuma publicação ainda. Clique em um dia do calendário ou em "+ Nova publicação".'}</div>`;
+  $('rows').innerHTML=rows.length?rows.map(p=>{const d=new Date(p.data+'T12:00'),src=imgSrc(p);return `<button type="button" class="row" data-id="${esc(p.id)}"><div class="d">${pad(d.getDate())}<small>${DOW[d.getDay()].toUpperCase()}</small></div><div class="thumb">${src?`<img src="${esc(src)}" alt="">`:''}</div><div><div class="ti">${esc(p.titulo)}</div><div class="le">${esc(p.legenda||'Sem legenda')}</div><div class="ds">${esc(fmtName(p.formato))}${(p.destinos||[]).length?' · '+p.destinos.map(k=>esc(destName(k))+(k===p.principal?' ★':'')).join(', '):''}</div></div><span class="st s${p.status||0}">${STATUS[p.status||0]}</span></button>`}).join(''):`<div class="empty">${posts.length?'Nada neste mês com esses filtros.':'Nenhuma publicação ainda. Clique em um + do calendário ou em "+ Nova publicação".'}</div>`;
 }
 
 /* ---------- modal ---------- */
@@ -104,10 +110,11 @@ let editing=null,draft={},lastSaved='',saveT,partyT,clickT,destPend=null;
 function chips(el,items,sel,multi){el.innerHTML=items.map(([k,n])=>`<button type="button" class="opt${(multi?sel.includes(k):sel===k)?' on':''}${multi&&draft.principal===k?' main':''}" data-k="${k}">${n}</button>`).join('')}
 function drawOpts(){chips($('fDest'),DEST,draft.destinos,true);chips($('fStatus'),STATUS.map((s,i)=>[String(i),s]),String(draft.status),false);drawImg()}
 function drawImg(){const src=imgSrc(draft);$('dropIn').innerHTML=src?`<img src="${esc(src)}" alt=""><span class="hint">Clique para trocar</span>`:'<b>Arraste a imagem para cá</b>ou clique para escolher no computador<br><span class="hint">PNG, JPG, WEBP ou GIF</span>';$('rmImg').hidden=!src;$('imgBox').hidden=draft.formato==='marco'}
-function open(p,date){
+const novo=(date,pos)=>({id:'',data:date||today,titulo:'',formato:'estatico',imgKey:'',link:'',legenda:'',destinos:[],principal:'',status:0,briefing:'',...(pos>=0?{pos}:{})});
+function open(p,date,pos){
   if(!fdb)return toast('Ainda conectando ao banco. Tente em um instante.');
   editing=p||null;
-  draft=p?{...p,destinos:[...(p.destinos||[])]}:{id:'',data:date||today,titulo:'',formato:'estatico',imgKey:'',link:'',legenda:'',destinos:[],principal:'',status:0,briefing:''};
+  draft=p?{...p,destinos:[...(p.destinos||[])]}:novo(date,pos);
   $('dlgTitle').textContent=p?'Editar publicação':'Nova publicação';
   $('fData').value=draft.data;$('fTitulo').value=draft.titulo;$('fLink').value=draft.link||'';$('fLegenda').value=draft.legenda||'';$('fBrief').value=draft.briefing||'';
   $('fFormato').innerHTML=FMT.map(([k,n])=>`<option value="${k}"${draft.formato===k?' selected':''}>${n}</option>`).join('');
@@ -159,8 +166,24 @@ function flush(){if($('dlg').open)commit();if($('pdlg').open)commitParty();if($(
 $('grid').addEventListener('click',e=>{
   const adv=e.target.closest('[data-adv]');
   if(adv){e.stopPropagation();const p=posts.find(x=>x.id===adv.dataset.adv);if(p){p.status=((p.status||0)+1)%STATUS.length;render();savePost(p);toast(p.titulo+': '+STATUS[p.status])}return}
-  const card=e.target.closest('.post');if(card)return open(posts.find(x=>x.id===card.dataset.id));
-  const day=e.target.closest('[data-day]');if(day)open(null,day.dataset.day);
+  const card=e.target.closest('[data-id]');if(card)return open(posts.find(x=>x.id===card.dataset.id));
+  const v=e.target.closest('[data-vaga]');if(v)open(null,v.closest('[data-day]').dataset.day,+v.dataset.vaga);
+});
+/* Soltar imagens direto no dia: a primeira fica no espaço escolhido, as outras nos próximos livres */
+async function soltar(ds,pos,files){
+  if(!fdb)return toast('Ainda conectando ao banco. Tente em um instante.');
+  for(const f of files){
+    const r=await addImage(f);if(!r)continue;
+    const v=vagas(ds);let i=Math.max(0,pos);while(v[i])i++;
+    store({...novo(ds,i),imgKey:r.key});
+  }
+}
+const alvoFeed=e=>{const el=e&&e.target.closest('.vaga,.dia');for(const x of $('grid').querySelectorAll('.over'))if(x!==el)x.classList.remove('over');if(el)el.classList.add('over')};
+$('grid').addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();alvoFeed(e)}});
+$('grid').addEventListener('dragleave',e=>{if(!$('grid').contains(e.relatedTarget))alvoFeed()});
+$('grid').addEventListener('drop',e=>{
+  const d=e.target.closest('[data-day]'),v=e.target.closest('[data-vaga]'),fs=[...e.dataTransfer.files];alvoFeed();
+  if(d&&fs.length){e.preventDefault();soltar(d.dataset.day,v?+v.dataset.vaga:0,fs)}
 });
 $('rows').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)open(posts.find(x=>x.id===r.dataset.id))});
 $('fmtChips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){fFmt=b.dataset.f;render()}});
