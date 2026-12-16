@@ -230,7 +230,7 @@ document.addEventListener('keydown',e=>{
 
 
 /* ---------- lugar de cada imagem ---------- */
-const alt=m=>m.tipo==='texto'?(cEls.get(m.id)?.offsetHeight||90):+m.h||200;
+const alt=m=>m.tipo==='texto'?(cEls.get(m.id)?.offsetHeight||Math.round((m.fs||24)*1.3)+28):+m.h||200;
 const caber=(w,h)=>{const k=Math.min(1,320/Math.max(w,h));return{w:Math.max(40,Math.round(w*k)),h:Math.max(40,Math.round(h*k))}};
 /* Vaga mais perto do ponto pedido, sem cair em cima de outra imagem */
 function vaga(w,h,p){
