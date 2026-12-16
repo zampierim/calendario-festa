@@ -18,7 +18,7 @@ nav{flex:none;gap:2px}
 .it.ok .ck i{background:var(--ink);color:var(--bg)}
 .it.ok .ti{text-decoration:line-through;color:var(--mut)}
 .left{text-align:center;line-height:1.1}
-.left b{display:block;font:800 23px/1 Syne,sans-serif;margin-bottom:5px;white-space:nowrap}
+.left b{display:block;font:800 21px/1 Syne,sans-serif;margin-bottom:5px;white-space:nowrap}
 .left span{font-size:12px;color:var(--mut);font-weight:600}
 .it.late .left{background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 2px}
 .it.late .left span{color:inherit}
@@ -181,7 +181,7 @@ nav{flex:none;gap:2px}
   .gal{--alt:170px;gap:8px}.foto{min-width:calc(50% - 4px)}.votos{gap:4px;padding:6px}.votos button{font-size:13px}
   nav{gap:0}nav button{padding:8px 11px;font-size:13px}
   .add{grid-template-columns:1fr 1fr}.add input:first-child{grid-column:1/-1}
-  .it{grid-template-columns:40px 76px minmax(0,1fr);gap:10px}.left b{font-size:17px}.left span{font-size:11px}.it>.sec{grid-column:2/-1}
+  .it{grid-template-columns:40px 76px minmax(0,1fr);gap:10px}.left b{font-size:14px}.left span{font-size:11px}.it>.sec{grid-column:2/-1}
   .cards{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.gc img,.gc .wait{height:150px}
   .sect{padding:16px}
 }
