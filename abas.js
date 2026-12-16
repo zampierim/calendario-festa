@@ -1,7 +1,7 @@
 /* Checklist, Identidade visual e Moodboard. Usa as funções de app.js (banco, imagens, calendário). */
 
 /* ---------- abas ---------- */
-const TABS=['calendario','checklist','identidade','moodboard','presskit'];
+const TABS=['calendario','checklist','identidade','moodboard','presskit','processo'];
 let tab='calendario';
 function setHTML(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 function showTab(t){
@@ -66,14 +66,15 @@ const KIND={
   cor:{n:'Cor',f:[['hex','COR','cor'],['nome','NOME','','Ex: Preto da festa'],['uso','ONDE USA','','Ex: Fundo dos flyers']]},
   ilustracao:{n:'Ilustração',f:[['titulo','NOME'],['nota','OBSERVAÇÃO','area']]},
   referencia:{n:'Referência',f:[['titulo','APLICAÇÃO','','Ex: Flyer, ingresso, palco, camiseta'],['link','LINK','','https://'],['nota','O QUE TEM DE BOM AQUI','area']]},
+  proc:{n:'Tarefa',f:[['titulo','O QUE PRECISA SER FEITO'],['etapa','ETAPA','sel',['Iniciar','Em andamento','Finalizado']],['prazo','PRAZO','date'],['prioridade','PRIORIDADE','sel',['Normal','Urgente','Baixa']],['quem','QUEM FAZ'],['nota','OBSERVAÇÃO','area']]},
   press:{n:'Press kit',f:[['titulo','NOME'],['link','LINK','','https://'],['nota','OBSERVAÇÃO','area']]}
 };
 let gk='',gi=null,gNew=false,gT;
 const gCol=()=>gk==='item'?'festa_itens':'festa_guia';
-function gOpen(k,o){
+function gOpen(k,o,ini){
   if(!ready())return;
   gk=k;gNew=!o;
-  gi=o?{...o}:{id:newId('g'),secao:k,ordem:Date.now(),...(k==='cor'?{hex:'#000000',nome:'',uso:''}:{fonte:'',uso:'Título',peso:'Normal',amostra:''})};
+  gi=o?{...o}:{id:newId('g'),secao:k,ordem:Date.now(),...(k==='proc'?{titulo:'',etapa:'Iniciar',prazo:'',prioridade:'Normal',quem:'',nota:'',...ini}:k==='cor'?{hex:'#000000',nome:'',uso:''}:{fonte:'',uso:'Título',peso:'Normal',amostra:''})};
   $('gTitle').textContent=KIND[k].n;
   const field=([f,l,t,x])=>{
     const v=esc(gi[f]||'');
@@ -83,8 +84,8 @@ function gOpen(k,o){
     if(t==='sel')return `<label>${l}<select class="in" id="gf-${f}">${x.map(n=>`<option${gi[f]===n?' selected':''}>${n}</option>`).join('')}</select></label>`;
     return `<label>${l}<input class="in" id="gf-${f}" type="${t||'text'}" value="${v}" placeholder="${esc(x||'')}"></label>`};
   $('gFields').innerHTML=KIND[k].f.map(field).join('')+(/^https?:\/\//i.test(gi.link||'')?`<a href="${esc(gi.link)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">Abrir link</a>`:'');
-  $('gDel').hidden=gNew;document.querySelectorAll('[data-mv]').forEach(b=>b.hidden=gNew||k==='item');
-  $('gdlg').showModal();
+  $('gDel').hidden=gNew;document.querySelectorAll('[data-mv]').forEach(b=>b.hidden=gNew||k==='item'||k==='proc');
+  $('gdlg').showModal();if(k==='proc'&&gNew)$('gf-titulo').focus();
 }
 function readHex(v,old){
   v=v.replace('#','');if(/^[0-9a-f]{3}$/i.test(v))v=v.replace(/./g,'$&$&');
@@ -96,9 +97,10 @@ function gCommit(force){
   for(const [f,,t] of KIND[gk].f){
     const el=$('gf-'+f);if(!el)continue;
     let v=el.value.trim();if(t==='cor')v=readHex(v,gi[f]);
-    if(gk==='item'&&f==='titulo'&&!v)v=gi.titulo;
+    if((gk==='item'||gk==='proc')&&f==='titulo'&&!v)v=gi.titulo;
     n[f]=v;
   }
+  if(gk==='proc'&&!n.titulo){if(!(n.prazo||n.quem||n.nota))return;n.titulo='Sem nome'}
   if(gk==='fonte'&&!n.fonte&&!n.imgKey&&!n.amostra)return;
   if(gNew&&gk==='cor'&&!force&&!n.nome&&!n.uso&&n.hex==='#000000')return;
   if(!gNew&&JSON.stringify(n)===JSON.stringify(gi))return;
@@ -159,7 +161,7 @@ function drawGuia(){
   box('cor','cards colors','Nenhuma cor ainda.',o=>{const h=readHex(o.hex||'','#000000');return `<button type="button" class="gc" data-g="${esc(o.id)}"><div class="sw" style="background:${h};color:${onColor(h)}">${h}</div><div class="cap"><b>${esc(o.nome||'Sem nome')}</b>RGB ${chan(h).join(', ')}${o.uso?'<br>'+esc(o.uso):''}</div></button>`});
   const pic=o=>{const s=imgSrc(o);return `<button type="button" class="gc" data-g="${esc(o.id)}">${s?`<img src="${esc(s)}" alt="">`:'<div class="wait"></div>'}<div class="cap"><b>${esc(o.titulo||'Sem nome')}</b>${esc(o.nota||'')}</div></button>`};
   box('ilustracao','cards','Nenhuma ilustração ainda. Escolha várias de uma vez ou solte aqui.',pic);
-  drawPress();
+  drawPress();drawProc();
   box('referencia','cards','Nenhuma referência ainda. Coloque modelos de flyer, ingresso, palco, camiseta.',pic);
 }
 document.querySelector('[data-page=identidade]').addEventListener('click',e=>{
@@ -176,6 +178,38 @@ async function addGuia(k,fs){
   }
 }
 for(const k of ['ilustracao','referencia'])$('g-'+k).closest('.sect').addEventListener('drop',e=>{if(e.dataTransfer.files.length)addGuia(k,[...e.dataTransfer.files])});
+
+/* ---------- processo: kanban (guardado em festa_guia, seção proc) ---------- */
+const ETAPAS=['Iniciar','Em andamento','Finalizado'],PRIO={Urgente:0,Normal:1,Baixa:2};
+function drawProc(){
+  const l=guia.filter(x=>x.secao==='proc'),abertas=l.filter(o=>o.etapa!=='Finalizado'),urg=abertas.filter(o=>o.prioridade==='Urgente').length,atr=abertas.filter(o=>o.prazo&&diffDays(o.prazo)<0).length;
+  $('prLead').textContent=l.length?[`${abertas.length} em aberto`,urg?`${urg} ${urg===1?'urgente':'urgentes'}`:'',atr?`${atr} ${atr===1?'atrasada':'atrasadas'}`:''].filter(Boolean).join(' | '):'Coloque as tarefas, o prazo e o que é urgente. Arraste o card para mudar de etapa.';
+  const card=o=>{
+    const fim=o.etapa==='Finalizado',k=o.prazo?diffDays(o.prazo):null,n=Math.abs(k),i=ETAPAS.indexOf(o.etapa);
+    const prazo=k===null?'':fim?`<span class="tg">${brDate(o.prazo)}</span>`:`<span class="tg${k<0?' forte':k<=1?' perto':''}">${k<0?`Atrasada há ${n} ${n===1?'dia':'dias'}`:k===0?'Vence hoje':k===1?'Vence amanhã':`Faltam ${n} dias`}</span><span class="tg">${brDate(o.prazo).slice(0,5)}</span>`;
+    const ir=(d,t)=>`<button type="button" class="sec" data-pr="${esc(o.id)}" data-para="${i+d}">${t}</button>`;
+    return `<div class="kc${fim?' fim':''}${!fim&&o.prioridade==='Urgente'?' urg':''}" draggable="true" data-kc="${esc(o.id)}"><button type="button" class="body" data-ked="${esc(o.id)}" title="Editar"><div class="ti">${esc(o.titulo)}</div>${o.nota?`<div class="le">${esc(o.nota)}</div>`:''}<div class="tgs">${fim?'':o.prioridade==='Urgente'?'<span class="tg forte">URGENTE</span>':o.prioridade==='Baixa'?'<span class="tg">Prioridade baixa</span>':''}${prazo}${o.quem?`<span class="tg">${esc(o.quem)}</span>`:''}</div></button><div class="kb">${i===0?ir(1,'Começar →'):i===1?ir(-1,'← Voltar')+ir(1,'Finalizar ✓'):ir(-1,'← Reabrir')}</div></div>`};
+  setHTML($('prCols'),ETAPAS.map((e,i)=>{
+    const c=l.filter(o=>o.etapa===e).sort(i===2?(a,b)=>(b.ordem||0)-(a.ordem||0):(a,b)=>(PRIO[a.prioridade]??1)-(PRIO[b.prioridade]??1)||(a.prazo||'9999').localeCompare(b.prazo||'9999')||byOrder(a,b));
+    return `<section class="col" data-col="${i}"><div class="kh"><h2>${e}</h2><b>${c.length}</b></div>${c.map(card).join('')||'<div class="kz">Nada aqui ainda</div>'}<button type="button" class="kmais" data-kadd="${i}">+ Adicionar tarefa</button></section>`}).join(''));
+}
+function moveProc(id,i){
+  const o=guia.find(x=>x.id===id);if(!o||!ready()||!ETAPAS[i]||o.etapa===ETAPAS[i])return;
+  const n={...o,etapa:ETAPAS[i],ordem:Date.now()};upsert(guia,n);putDoc('festa_guia',n);drawProc();toast(`${o.titulo}: ${ETAPAS[i]}`);
+}
+$('prCols').addEventListener('click',e=>{
+  const a=e.target.closest('[data-kadd]'),m=e.target.closest('[data-pr]'),c=e.target.closest('[data-kc]');
+  if(a)return gOpen('proc',null,{etapa:ETAPAS[a.dataset.kadd]});
+  if(m)return moveProc(m.dataset.pr,+m.dataset.para);
+  const o=c&&guia.find(x=>x.id===c.dataset.kc);if(o)gOpen('proc',o);
+});
+$('prNovo').addEventListener('click',()=>gOpen('proc'));
+let pDrag='';
+const alvoCol=c=>document.querySelectorAll('#prCols .col').forEach(x=>x.classList.toggle('over',x===c));
+$('prCols').addEventListener('dragstart',e=>{const c=e.target.closest('[data-kc]');if(!c)return;pDrag=c.dataset.kc;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','tarefa');c.classList.add('indo')});
+$('prCols').addEventListener('dragover',e=>{const c=e.target.closest('.col');if(pDrag&&c){e.preventDefault();alvoCol(c)}});
+$('prCols').addEventListener('drop',e=>{const c=e.target.closest('.col');if(pDrag&&c){e.preventDefault();moveProc(pDrag,+c.dataset.col)}pDrag='';alvoCol()});
+document.addEventListener('dragend',()=>{pDrag='';alvoCol();document.querySelector('.kc.indo')?.classList.remove('indo')});
 
 /* ---------- press kit (guardado em festa_guia, seção press) ---------- */
 function url(v){
