@@ -1,7 +1,7 @@
 /* Checklist, Identidade visual e Moodboard. Usa as funções de app.js (banco, imagens, calendário). */
 
 /* ---------- abas ---------- */
-const TABS=['calendario','checklist','identidade','moodboard'];
+const TABS=['calendario','checklist','identidade','moodboard','presskit'];
 let tab='calendario';
 function setHTML(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 function showTab(t){
@@ -65,7 +65,8 @@ const KIND={
   fonte:{n:'Fonte',f:[['fonte','NOME NO GOOGLE FONTS','','Ex: Anton'],['arquivo','OU ARQUIVO DA FONTE','font'],['uso','ONDE USA','sel',['Título','Subtítulo','Texto','Detalhe']],['peso','PESO','sel',['Normal','Negrito']],['amostra','TEXTO DE EXEMPLO','','Se ficar vazio, usa o nome da festa']]},
   cor:{n:'Cor',f:[['hex','COR','cor'],['nome','NOME','','Ex: Preto da festa'],['uso','ONDE USA','','Ex: Fundo dos flyers']]},
   ilustracao:{n:'Ilustração',f:[['titulo','NOME'],['nota','OBSERVAÇÃO','area']]},
-  referencia:{n:'Referência',f:[['titulo','APLICAÇÃO','','Ex: Flyer, ingresso, palco, camiseta'],['link','LINK','','https://'],['nota','O QUE TEM DE BOM AQUI','area']]}
+  referencia:{n:'Referência',f:[['titulo','APLICAÇÃO','','Ex: Flyer, ingresso, palco, camiseta'],['link','LINK','','https://'],['nota','O QUE TEM DE BOM AQUI','area']]},
+  press:{n:'Press kit',f:[['titulo','NOME'],['link','LINK','','https://'],['nota','OBSERVAÇÃO','area']]}
 };
 let gk='',gi=null,gNew=false,gT;
 const gCol=()=>gk==='item'?'festa_itens':'festa_guia';
@@ -158,6 +159,7 @@ function drawGuia(){
   box('cor','cards colors','Nenhuma cor ainda.',o=>{const h=readHex(o.hex||'','#000000');return `<button type="button" class="gc" data-g="${esc(o.id)}"><div class="sw" style="background:${h};color:${onColor(h)}">${h}</div><div class="cap"><b>${esc(o.nome||'Sem nome')}</b>RGB ${chan(h).join(', ')}${o.uso?'<br>'+esc(o.uso):''}</div></button>`});
   const pic=o=>{const s=imgSrc(o);return `<button type="button" class="gc" data-g="${esc(o.id)}">${s?`<img src="${esc(s)}" alt="">`:'<div class="wait"></div>'}<div class="cap"><b>${esc(o.titulo||'Sem nome')}</b>${esc(o.nota||'')}</div></button>`};
   box('ilustracao','cards','Nenhuma ilustração ainda. Escolha várias de uma vez ou solte aqui.',pic);
+  drawPress();
   box('referencia','cards','Nenhuma referência ainda. Coloque modelos de flyer, ingresso, palco, camiseta.',pic);
 }
 document.querySelector('[data-page=identidade]').addEventListener('click',e=>{
@@ -174,6 +176,29 @@ async function addGuia(k,fs){
   }
 }
 for(const k of ['ilustracao','referencia'])$('g-'+k).closest('.sect').addEventListener('drop',e=>{if(e.dataTransfer.files.length)addGuia(k,[...e.dataTransfer.files])});
+
+/* ---------- press kit (guardado em festa_guia, seção press) ---------- */
+function url(v){
+  v=(v||'').trim();if(!v||/\s/.test(v))return null;
+  try{const u=new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(v)?v:'https://'+v);return /^https?:$/.test(u.protocol)&&u.hostname.includes('.')?u:null}catch(e){return null}
+}
+const site=u=>u.hostname.replace(/^www\./,'');
+function drawPress(){
+  const l=guia.filter(x=>x.secao==='press').sort(byOrder);
+  setHTML($('pkList'),l.length?l.map(o=>{const u=url(o.link);return `<div class="it pk"><button class="body" type="button" data-ped="${esc(o.id)}" title="Editar"><div class="ti">${esc(o.titulo||(u?site(u):'Sem nome'))}</div><div class="le">${[u?site(u):'Link incompleto. Clique para corrigir',o.nota].filter(Boolean).map(esc).join(' | ')}</div></button>${u?`<div class="pkb"><button class="sec" type="button" data-pcp="${esc(o.id)}">Copiar link</button><a class="primary" href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">Abrir</a></div>`:''}</div>`}).join(''):'<div class="empty" style="margin-top:16px">Nenhum press kit ainda. Cole o primeiro link acima.</div>');
+}
+$('pkAdd').addEventListener('submit',e=>{
+  e.preventDefault();if(!ready())return;
+  const u=url($('pkL').value);if(!u){toast('Cole um link válido');return $('pkL').focus()}
+  const o={id:newId('g'),secao:'press',ordem:Date.now(),titulo:$('pkT').value.trim()||site(u),link:u.href,nota:''};
+  upsert(guia,o);putDoc('festa_guia',o);$('pkT').value='';$('pkL').value='';$('pkT').focus();drawPress();
+});
+$('pkList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-ped],[data-pcp]');if(!b)return;
+  const o=guia.find(x=>x.id===(b.dataset.ped||b.dataset.pcp));if(!o)return;
+  if(b.dataset.ped)return gOpen('press',o);
+  try{await navigator.clipboard.writeText(url(o.link).href);toast('Link copiado')}catch(x){toast('Não consegui copiar. Abra e copie do navegador.')}
+});
 let pickFn=null;
 function pick(fn){pickFn=fn;$('files').click()}
 $('files').addEventListener('change',e=>{const l=[...e.target.files];e.target.value='';if(l.length&&pickFn)pickFn(l)});

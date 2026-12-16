@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calendário da festa</title>
-<meta name="claude:search" content="Planejamento de uma festa em preto e branco: calendário de publicações, checklist com contagem de dias, guia de identidade visual e moodboard em tela livre com minimapa ou em galeria com pastas para separar as imagens aprovadas.">
+<meta name="claude:search" content="Planejamento de uma festa em preto e branco: calendário de publicações, checklist com contagem de dias, guia de identidade visual e links de press kit e moodboard em tela livre com minimapa ou em galeria com pastas para separar as imagens aprovadas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -76,6 +76,10 @@ select.sel{border:1px solid var(--line);background:var(--card);border-radius:12p
 .tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .vaga{border:1px dashed var(--line);background:var(--soft);color:var(--mut);border-radius:8px;font-size:22px;min-height:52px;padding:0}
 .vaga:hover,.vaga.over,.dia.over .vaga{border-color:var(--ink);color:var(--ink)}
+.cel{position:relative;display:grid}
+.lk{position:absolute;left:8px;top:8px;z-index:3;display:flex;align-items:center;min-height:32px;padding:0 11px;border-radius:999px;border:1px solid #000;background:#fff;color:#000;font-size:12px;font-weight:700;line-height:1;text-decoration:none;white-space:nowrap}
+.lk.sem{background:rgba(0,0,0,.6);color:#fff;border-color:rgba(255,255,255,.6)}
+.lk:hover{background:#000;color:#fff}
 .post{aspect-ratio:3/4;border-radius:8px;position:relative;overflow:hidden;background:linear-gradient(#bdbdbd,#3a3a3a);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:10px;border:0;text-align:left}
 .post img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1)}
 .post::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(transparent 40%,rgba(0,0,0,.85))}
@@ -142,18 +146,18 @@ textarea.in{min-height:90px;resize:vertical}
 }
 @media(max-width:600px){
   .cal{padding:12px}.feed{gap:3px}.tres{gap:3px}.dia{grid-template-columns:52px minmax(0,1fr);gap:6px}.dl{padding:4px}.dl b{font-size:20px}.tag{font-size:9px}.marco{font-size:10px;padding:3px 4px}
-  .post{padding:6px;border-radius:4px}.vaga{border-radius:4px}.post .t{font-size:11px;-webkit-line-clamp:2}
+  .post{padding:6px;border-radius:4px}.vaga{border-radius:4px}.lk{left:4px;top:4px;padding:0 7px;font-size:10px;min-height:30px}.dot{top:8px;right:2px}.post .t{font-size:11px;-webkit-line-clamp:2}
   .row{grid-template-columns:44px minmax(0,1fr);}.row .thumb{display:none}.row .st{grid-column:2;justify-self:start}
   .two{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="abas.css?v=20261215d">
+<link rel="stylesheet" href="abas.css?v=20261216b">
 </head>
 <body>
 <header><div class="wrap">
   <button class="logo" id="logo" type="button" title="Editar a festa">Comunicação <span id="logoName">da festa</span></button>
-  <nav id="nav" aria-label="Abas"><button type="button" data-tab="calendario">Calendário</button><button type="button" data-tab="checklist">Checklist</button><button type="button" data-tab="identidade">Identidade visual</button><button type="button" data-tab="moodboard">Moodboard</button></nav>
+  <nav id="nav" aria-label="Abas"><button type="button" data-tab="calendario">Calendário</button><button type="button" data-tab="checklist">Checklist</button><button type="button" data-tab="identidade">Identidade visual</button><button type="button" data-tab="moodboard">Moodboard</button><button type="button" data-tab="presskit">Press kit</button></nav>
   <div class="sync" id="sync"><i></i><span>Carregando…</span></div>
 </div></header>
 
@@ -231,6 +235,12 @@ textarea.in{min-height:90px;resize:vertical}
   <div class="mvazio" id="mVazio" hidden></div>
   </div>
 </div>
+<div class="page" data-page="presskit" hidden>
+  <h1>Press kit</h1>
+  <p class="lead">Os links de press kit em um lugar só. Clique no nome para editar.</p>
+  <form class="add pkadd" id="pkAdd" novalidate><input class="in" id="pkT" placeholder="Nome" aria-label="Nome do press kit"><input class="in" id="pkL" type="url" placeholder="Cole o link: Drive, Dropbox, Canva, site" aria-label="Link do press kit"><button class="primary" type="submit">+ Adicionar</button></form>
+  <div id="pkList"></div>
+</div>
 <input type="file" id="files" accept="image/*" multiple hidden>
 <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" hidden>
 </main>
@@ -260,8 +270,9 @@ textarea.in{min-height:90px;resize:vertical}
     <div class="lab" id="imgBox">IMAGEM
       <div class="drop" id="drop" tabindex="0" role="button"><div id="dropIn"><b>Arraste a imagem para cá</b>ou clique para escolher no computador<br><span class="hint">PNG, JPG, WEBP ou GIF</span></div></div>
       <input type="file" id="file" accept="image/*" hidden>
-      <div style="display:flex;gap:12px"><input class="in" style="flex:1" id="fLink" placeholder="Ou cole o link do Drive / Canva" aria-label="Link do arquivo"><button class="sec" type="button" id="rmImg" hidden>Tirar imagem</button></div>
+      <button class="sec" type="button" id="rmImg" style="justify-self:start" hidden>Tirar imagem</button>
     </div>
+    <label>LINK DA IMAGEM<input class="in" id="fLink" placeholder="Cole o link: Drive, Canva, post, site"></label>
     <label>LEGENDA / COPY<textarea class="in" id="fLegenda" placeholder="Escreva a legenda do post…"></textarea></label>
     <div class="lab">DESTINO <span class="hint">Selecione 1 ou mais. Clique duplo marca o principal ★</span><div class="opts" id="fDest"></div></div>
     <div class="lab">STATUS<div class="opts" id="fStatus"></div></div>
@@ -294,8 +305,8 @@ textarea.in{min-height:90px;resize:vertical}
 
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=20261215d"></script>
-<script src="tela.js?v=20261215d"></script>
-<script src="abas.js?v=20261215d"></script>
+<script src="app.js?v=20261216b"></script>
+<script src="tela.js?v=20261216b"></script>
+<script src="abas.js?v=20261216b"></script>
 </body>
 </html>

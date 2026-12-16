@@ -98,8 +98,8 @@ function render(){
     const quando=d+' de '+MES[view.getMonth()].toLowerCase();
     h+=`<div class="dia${tem?'':' vazio'}${ds===today?' today':''}${isParty?' party':''}" data-day="${ds}"><div class="dl"><b>${d}</b><small>${DOW[new Date(ds+'T12:00').getDay()].toUpperCase()}</small>${ds===today?'<span class="tag">HOJE</span>':''}${isParty?'<span class="tag">DIA DA FESTA</span>':''}${marcos.map(p=>`<button type="button" class="marco" data-id="${esc(p.id)}">${esc(p.titulo)}</button>`).join('')}</div><div class="tres">${vs.map((p,i)=>{
       if(!p)return filtro?'<span></span>':`<button type="button" class="vaga" data-vaga="${i}" aria-label="Adicionar imagem em ${quando}, espaço ${i+1}">+</button>`;
-      const src=imgSrc(p);
-      return `<button type="button" class="post" data-id="${esc(p.id)}">${src?`<img src="${esc(src)}" alt="">`:'<span class="ph"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg></span>'}<span class="dot s${p.status||0}" data-adv="${esc(p.id)}" title="${STATUS[p.status||0]}. Clique para avançar"><i></i></span>${p.titulo==='Sem título'?'':`<span class="t">${esc(p.titulo)}</span>`}<span class="f">${esc(fmtName(p.formato))}</span></button>`}).join('')}</div></div>`;
+      const src=imgSrc(p),lk=url(p.link);
+      return `<div class="cel"><button type="button" class="post" data-id="${esc(p.id)}">${src?`<img src="${esc(src)}" alt="">`:'<span class="ph"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg></span>'}<span class="dot s${p.status||0}" data-adv="${esc(p.id)}" title="${STATUS[p.status||0]}. Clique para avançar"><i></i></span>${p.titulo==='Sem título'?'':`<span class="t">${esc(p.titulo)}</span>`}<span class="f">${esc(fmtName(p.formato))}</span></button>${lk?`<a class="lk" href="${esc(lk.href)}" target="_blank" rel="noopener noreferrer" title="${esc(lk.href)}">Link ↗</a>`:`<button type="button" class="lk sem" data-lk="${esc(p.id)}">+ Link</button>`}</div>`}).join('')}</div></div>`;
   }
   $('grid').innerHTML=h||'<div class="empty">Nada neste mês com esses filtros.</div>';
   $('legend').innerHTML='Status:'+STATUS.map((s,i)=>`<span class="st s${i}">${s}</span>`).join('')+'<span>Clique na bolinha do card para avançar.</span>';
@@ -169,6 +169,7 @@ function flush(){if($('dlg').open)commit();if($('pdlg').open)commitParty();if($(
 $('grid').addEventListener('click',e=>{
   const adv=e.target.closest('[data-adv]');
   if(adv){e.stopPropagation();const p=posts.find(x=>x.id===adv.dataset.adv);if(p){p.status=((p.status||0)+1)%STATUS.length;render();savePost(p);toast(p.titulo+': '+STATUS[p.status])}return}
+  const lk=e.target.closest('[data-lk]');if(lk){open(posts.find(x=>x.id===lk.dataset.lk));return $('fLink').focus()}
   const card=e.target.closest('[data-id]');if(card)return open(posts.find(x=>x.id===card.dataset.id));
   const v=e.target.closest('[data-vaga]');if(v)open(null,v.closest('[data-day]').dataset.day,+v.dataset.vaga);
 });
