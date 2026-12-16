@@ -76,10 +76,31 @@ select.sel{border:1px solid var(--line);background:var(--card);border-radius:12p
 .tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .vaga{border:1px dashed var(--line);background:var(--soft);color:var(--mut);border-radius:8px;font-size:22px;min-height:52px;padding:0}
 .vaga:hover,.vaga.over,.dia.over .vaga{border-color:var(--ink);color:var(--ink)}
-.cel{position:relative;display:grid}
-.lk{position:absolute;left:8px;top:8px;z-index:3;display:flex;align-items:center;min-height:32px;padding:0 11px;border-radius:999px;border:1px solid #000;background:#fff;color:#000;font-size:12px;font-weight:700;line-height:1;text-decoration:none;white-space:nowrap}
-.lk.sem{background:rgba(0,0,0,.6);color:#fff;border-color:rgba(255,255,255,.6)}
-.lk:hover{background:#000;color:#fff}
+.quad{position:relative;display:grid}
+.gira{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:32px;height:44px;border:0;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-size:20px;line-height:1;padding:0}
+.gira.a{left:6px}.gira.p{right:6px}.gira:hover{background:#000}
+.carbox{display:grid;gap:12px;border:1px solid var(--line);border-radius:16px;padding:14px}
+.trk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.trk::-webkit-scrollbar{display:none}
+.lam{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;padding:3px}
+.limg{aspect-ratio:3/4;width:100%;border:1.5px dashed var(--mut);border-radius:12px;background:var(--soft);color:var(--mut);padding:0;overflow:hidden;font-size:13px}
+.limg b{display:block;color:var(--ink)}
+.limg img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1)}
+.ltx{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.ltx label{flex:1;width:100%;grid-template-rows:auto 1fr}
+.ltx textarea{height:100%}
+.carnav{display:flex;align-items:center;justify-content:space-between;text-align:center;font-size:14px}
+.carD{display:flex;flex-wrap:wrap;justify-content:center}
+.carD button{border:0;background:none;width:20px;height:24px;padding:0;display:grid;place-items:center}
+.carD button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--line)}
+.carD button.on::before{background:var(--ink)}
+.cel{display:grid;gap:4px;align-content:start}
+.lk{display:flex;align-items:center;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden}
+.lk:focus-within,.lk:hover{border-color:var(--ink)}
+.lk input{flex:1;width:100%;height:100%;border:0;outline:0;background:none;padding:0 10px;font-size:13px}
+.lk a{flex:1;line-height:38px;padding-left:10px;font-size:13px;font-weight:700;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk button{flex:none;width:36px;height:100%;border:0;background:none;color:var(--mut);padding:0}
+.lk button:hover{color:var(--ink)}
 .post{aspect-ratio:3/4;border-radius:8px;position:relative;overflow:hidden;background:linear-gradient(#bdbdbd,#3a3a3a);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:10px;border:0;text-align:left}
 .post img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1)}
 .post::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(transparent 40%,rgba(0,0,0,.85))}
@@ -146,13 +167,14 @@ textarea.in{min-height:90px;resize:vertical}
 }
 @media(max-width:600px){
   .cal{padding:12px}.feed{gap:3px}.tres{gap:3px}.dia{grid-template-columns:52px minmax(0,1fr);gap:6px}.dl{padding:4px}.dl b{font-size:20px}.tag{font-size:9px}.marco{font-size:10px;padding:3px 4px}
-  .post{padding:6px;border-radius:4px}.vaga{border-radius:4px}.lk{left:4px;top:4px;padding:0 7px;font-size:10px;min-height:30px}.dot{top:8px;right:2px}.post .t{font-size:11px;-webkit-line-clamp:2}
+  .post{padding:6px;border-radius:4px}.vaga{border-radius:4px}.ltx .sec{padding:0 12px;font-size:13px;white-space:nowrap}.lam{grid-template-columns:110px minmax(0,1fr);gap:10px}.gira{width:24px;height:36px;font-size:16px}.gira.a{left:2px}.gira.p{right:2px}
+  .lk{border-radius:4px}.lk input{font-size:16px;padding:0 6px}.lk input::placeholder{font-size:12px}.lk a{font-size:11px;padding-left:6px}.lk button{width:28px}.post .t{font-size:11px;-webkit-line-clamp:2}
   .row{grid-template-columns:44px minmax(0,1fr);}.row .thumb{display:none}.row .st{grid-column:2;justify-self:start}
   .two{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="abas.css?v=20261216b">
+<link rel="stylesheet" href="abas.css?v=20261216e">
 </head>
 <body>
 <header><div class="wrap">
@@ -217,16 +239,17 @@ textarea.in{min-height:90px;resize:vertical}
 <div class="page" data-page="moodboard" hidden>
   <div class="sh"><h1 class="mt">Moodboard</h1>
     <div class="chips" id="mModo" role="group" aria-label="Jeito de ver"><button type="button" data-modo="tela">Tela livre</button><button type="button" data-modo="galeria">Galeria</button></div>
-    <div class="mtools"><button class="sec" type="button" id="mUndo" disabled>Desfazer</button><button class="sec" type="button" id="mTxt">+ Texto</button><button class="primary" type="button" id="mImg">+ Imagens</button></div></div>
+    <div class="mtools"><button class="sec" type="button" id="mUndo" disabled>Desfazer</button><button class="sec" type="button" id="mTxt">+ Texto</button><div class="fwrap"><button class="sec" type="button" id="mForma" aria-haspopup="true" aria-expanded="false">+ Formas</button><div class="fmenu" id="fMenu" hidden></div></div><button class="primary" type="button" id="mImg">+ Imagens</button></div></div>
   <div id="vTela">
     <div class="board" id="mb" tabindex="0" aria-label="Tela livre do moodboard">
       <div id="mw"></div>
       <div class="mhint" id="mHint"><div><b>Tela em branco</b>Cole com Ctrl+V, solte imagens aqui ou clique em "+ Imagens".<br>Dois cliques no fundo criam um texto.</div></div>
-      <div class="mzoom"><button type="button" id="mOut" aria-label="Diminuir zoom">−</button><button type="button" id="mZ" title="Voltar para 100%">100%</button><button type="button" id="mIn" aria-label="Aumentar zoom">+</button><button type="button" id="mFit">Ver tudo</button><button type="button" id="mOrg" title="Alinhar tudo sem sobrepor">Organizar</button></div>
+      <div class="mzoom"><button type="button" id="mOut" aria-label="Diminuir zoom">−</button><button type="button" id="mZ" title="Voltar para 100%">100%</button><button type="button" id="mIn" aria-label="Aumentar zoom">+</button><button type="button" id="mFit">Ver tudo</button><button type="button" id="mOrg" title="Alinhar tudo sem sobrepor">Organizar</button><button type="button" id="mSelM" aria-pressed="false" title="Selecionar vários itens">Selecionar</button></div>
       <canvas class="mapa" id="mapa" aria-label="Mini mapa: clique ou arraste para navegar" hidden></canvas>
+      <div class="laco" id="mLaco" hidden></div>
       <div class="msel" id="mSel" hidden></div>
     </div>
-    <div class="mrod"><div class="chips" id="mFil" role="group" aria-label="Filtrar"></div><p class="mtip"><kbd>Ctrl</kbd> + <kbd>C</kbd> e <kbd>Ctrl</kbd> + <kbd>V</kbd> cola imagem. <kbd>Scroll</kbd> aproxima e afasta. Arraste o fundo para andar.</p></div>
+    <div class="mrod"><div class="chips" id="mFil" role="group" aria-label="Filtrar"></div><p class="mtip"><kbd>Ctrl</kbd> + <kbd>C</kbd> e <kbd>Ctrl</kbd> + <kbd>V</kbd> cola imagem. <kbd>Scroll</kbd> aproxima e afasta. Arraste o fundo para andar. <kbd>Shift</kbd> + arrastar seleciona vários.</p></div>
   </div>
   <div id="vGaleria" hidden>
   <div class="pastas" id="mPastas" role="group" aria-label="Pastas"></div>
@@ -272,6 +295,12 @@ textarea.in{min-height:90px;resize:vertical}
       <input type="file" id="file" accept="image/*" hidden>
       <button class="sec" type="button" id="rmImg" style="justify-self:start" hidden>Tirar imagem</button>
     </div>
+    <div id="carBox" class="carbox" hidden>
+      <label>QUANTIDADE DE IMAGENS<select class="in" id="carN"></select></label>
+      <div class="trk" id="carT"></div>
+      <div class="carnav"><button class="nav" type="button" id="carA" aria-label="Imagem anterior">‹</button><div><b id="carP"></b><div class="carD" id="carD"></div></div><button class="nav" type="button" id="carS" aria-label="Próxima imagem">›</button></div>
+      <input type="file" id="carFile" accept="image/*" multiple hidden>
+    </div>
     <label>LINK DA IMAGEM<input class="in" id="fLink" placeholder="Cole o link: Drive, Canva, post, site"></label>
     <label>LEGENDA / COPY<textarea class="in" id="fLegenda" placeholder="Escreva a legenda do post…"></textarea></label>
     <div class="lab">DESTINO <span class="hint">Selecione 1 ou mais. Clique duplo marca o principal ★</span><div class="opts" id="fDest"></div></div>
@@ -305,8 +334,8 @@ textarea.in{min-height:90px;resize:vertical}
 
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=20261216b"></script>
-<script src="tela.js?v=20261216b"></script>
-<script src="abas.js?v=20261216b"></script>
+<script src="app.js?v=20261216e"></script>
+<script src="tela.js?v=20261216e"></script>
+<script src="abas.js?v=20261216e"></script>
 </body>
 </html>

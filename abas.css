@@ -82,6 +82,22 @@ nav button{white-space:nowrap;flex:none}
 .mrod{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin-top:12px}
 .mrod .mtip{margin:0}
 
+/* seleção e formas */
+.mi.varios .rz{display:none}
+.mi .fm,.mi .fm svg{display:block;overflow:visible}
+.board.laca{cursor:crosshair}
+.laco{position:absolute;border:2px solid #000;background:rgba(0,0,0,.08);pointer-events:none;z-index:5}
+.mzoom{overflow-x:auto;scrollbar-width:none}
+.mzoom button{flex:none}
+.mzoom button.on{background:#fff;color:#000}
+.nsel{align-self:center;padding:0 8px;font-size:14px;font-weight:700;white-space:nowrap}
+.cor{display:flex;align-items:center;gap:8px;flex:none;border:1px solid var(--line);border-radius:999px;padding:0 8px 0 14px;font-size:14px;font-weight:600;letter-spacing:0;min-height:44px;cursor:pointer}
+.cor input{width:32px;height:32px;border:0;background:none;padding:0;cursor:pointer}
+.fwrap{position:relative;display:grid}
+.fmenu{position:absolute;right:0;top:calc(100% + 8px);z-index:15;display:grid;grid-template-columns:repeat(3,92px);gap:6px;background:#fff;color:#000;border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.fmenu button{border:0;background:none;border-radius:10px;padding:10px 4px;display:grid;justify-items:center;align-content:center;gap:8px;min-height:76px;font-size:13px;font-weight:600}
+.fmenu button:hover{background:#ededed}
+
 /* galeria */
 .mt{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05}
 .mtools{display:flex;gap:8px}
@@ -131,7 +147,7 @@ nav button{white-space:nowrap;flex:none}
   nav::-webkit-scrollbar{display:none}
 }
 @media(max-width:600px){
-  .mtools{gap:6px}.mtools button{padding:0 14px;font-size:14px}
+  .mtools{gap:6px;flex-wrap:wrap;position:relative}.fwrap{position:static}.fmenu{right:auto;left:0;grid-template-columns:repeat(3,84px)}.mtools button{padding:0 14px;font-size:14px}
   .mapa{top:70px;width:120px;height:84px}.mzoom button{padding:0 9px;font-size:13px;min-width:36px}#mZ{min-width:52px}
   .pastas{gap:8px}.pasta{grid-template-columns:1fr;padding:10px}.pasta b{font-size:14px;margin-top:8px}.capas{grid-row:auto}.capas img,.capas i{width:40px;height:48px;margin-left:-26px}
   .gal{--alt:170px;gap:8px}.foto{min-width:calc(50% - 4px)}.votos{gap:4px;padding:6px}.votos button{font-size:13px}

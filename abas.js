@@ -211,10 +211,11 @@ const mEls=new Map(),hist=[];
 let mF='?',mCur='',mList=[];
 const mGet=id=>mood.find(x=>x.id===id),pasta=m=>m.voto==='sim'||m.voto==='nao'?m.voto:'?';
 const nomePasta=k=>PASTAS.find(p=>p[0]===k)[1].replace(/^[♥✕] /,'');
-const naPasta=k=>mood.filter(m=>pasta(m)===k).sort((a,b)=>(b.ord||0)-(a.ord||0));
+const naPasta=k=>mood.filter(m=>m.tipo!=='forma'&&pasta(m)===k).sort((a,b)=>(b.ord||0)-(a.ord||0));
 const mSave=o=>{upsert(mood,o);putDoc('festa_mood',o)};
 const remember=(id,before)=>{hist.push({id,before:before?{...before}:null});if(hist.length>60)hist.shift();$('mUndo').disabled=false};
 const rememberAll=l=>{hist.push({todos:l});$('mUndo').disabled=false};
+const rememberLote=l=>{hist.push({lote:l});if(hist.length>60)hist.shift();$('mUndo').disabled=false};
 const votos=m=>`<button type="button" data-v="sim" class="${m.voto==='sim'?'on':''}" aria-pressed="${m.voto==='sim'}">♥ Legal</button><button type="button" data-v="nao" class="${m.voto==='nao'?'on':''}" aria-pressed="${m.voto==='nao'}">✕ Não</button>`;
 function drawMood(){
   if(tab!=='moodboard')return;
@@ -246,18 +247,28 @@ function mover(id,k,fixo){
   remember(id,m);mSave({...m,voto:v});drawMood();toast('Foi para '+nomePasta(v||'?'));
 }
 function delMood(id){
-  const m=mGet(id);if(!m||!ready())return;
-  remember(id,m);mood=mood.filter(x=>x.id!==id);delDoc('festa_mood',id);removeImg(m.imgKey);drawMood();toast('Excluída. Clique em Desfazer para voltar');
+  delVarios([id]);
+}
+/* Só apaga a imagem do banco se ela já abriu aqui; assim o Desfazer sempre consegue trazer de volta */
+function delVarios(ids){
+  const l=ids.map(mGet).filter(Boolean);if(!l.length||!ready())return;
+  rememberLote(l.map(m=>({id:m.id,before:{...m}})));mood=mood.filter(x=>!l.includes(x));
+  for(const m of l)delDoc('festa_mood',m.id);
+  for(const k of new Set(l.map(m=>m.imgKey)))if(imgCache[k])removeImg(k);
+  drawMood();toast((l.length===1?'Excluído.':l.length+' itens excluídos.')+' Clique em Desfazer para voltar');
 }
 function undo(){
   endNote();const h=hist.pop();$('mUndo').disabled=!hist.length;if(!h)return;
   if(h.todos){for(const b of h.todos)if(mGet(b.id))mSave({...b});return drawMood()}
+  if(h.lote){for(const x of h.lote)volta(x);seleciona(h.lote.map(x=>x.id).filter(mGet))}else volta(h);
+  drawMood();
+}
+function volta(h){
   const cur=mGet(h.id),b=h.before;
   if(b){
     if(!cur&&b.imgKey&&imgCache[b.imgKey])track(fdb.collection('festa_imagens').doc(b.imgKey).set({data:imgCache[b.imgKey]}));
     mSave({...b});mF=pasta(b);sel=h.id;
   }else if(cur){mood=mood.filter(x=>x.id!==h.id);delDoc('festa_mood',h.id);removeImg(cur.imgKey)}
-  drawMood();
 }
 async function addMood(fs,k=modo==='tela'?'?':mF,at){
   if(!ready())return;
@@ -341,7 +352,7 @@ async function connect(){
   f.collection('festa_guia').onSnapshot(s=>{guia=data(s);drawGuia()},fail);
   f.collection('festa_mood').onSnapshot(s=>{
     let l=data(s);
-    if(act&&act.on)l=l.map(m=>m.id===act.id?act.cur:m); /* não solta a imagem que está na mão */
+    if(act&&act.on&&act.curs)l=l.map(m=>act.curs.find(c=>c.id===m.id)||m); /* não solta a imagem que está na mão */
     if(noteId&&!l.some(m=>m.id===noteId)){const n=mGet(noteId);if(n)l.push(n)}
     mood=l;drawMood();if(tab==='moodboard'&&modo==='tela'&&!fitted&&mood.length)fit();
   },fail);
