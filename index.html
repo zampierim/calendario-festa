@@ -61,6 +61,7 @@ select.sel{border:1px solid var(--line);background:var(--card);border-radius:12p
 .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .calhead h2{margin:0;font-size:clamp(22px,3vw,30px)}
 .nav{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px}
+.ordem{max-width:780px;margin:0 auto 12px;display:flex;justify-content:flex-end}
 .feed{max-width:780px;margin:0 auto;display:grid;gap:6px}
 .dia{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px}
 .dl{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:6px 8px;border-radius:10px}
@@ -147,7 +148,7 @@ textarea.in{min-height:90px;resize:vertical}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="abas.css?v=20261215c">
+<link rel="stylesheet" href="abas.css?v=20261215d">
 </head>
 <body>
 <header><div class="wrap">
@@ -182,6 +183,7 @@ textarea.in{min-height:90px;resize:vertical}
       <h2 id="monthTitle"></h2>
       <button class="nav" id="next" type="button" aria-label="Próximo mês">›</button>
     </div>
+    <div class="ordem"><button class="sec" id="ordem" type="button" title="Inverter a ordem dos dias">Dias: 1 → 31</button></div>
     <div class="feed" id="grid"></div>
     <div class="legend" id="legend"></div>
   </section>
@@ -292,8 +294,8 @@ textarea.in{min-height:90px;resize:vertical}
 
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=20261215c"></script>
-<script src="tela.js?v=20261215c"></script>
-<script src="abas.js?v=20261215c"></script>
+<script src="app.js?v=20261215d"></script>
+<script src="tela.js?v=20261215d"></script>
+<script src="abas.js?v=20261215d"></script>
 </body>
 </html>

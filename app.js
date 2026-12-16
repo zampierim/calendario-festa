@@ -17,6 +17,7 @@ const destName=k=>(DEST.find(f=>f[0]===k)||['',k])[1];
 let itens=[],guia=[],mood=[];
 let posts=[],party={nome:'',data:'',desc:''};
 let view=new Date();view.setDate(1);
+let inverso=false;try{inverso=localStorage.getItem('festa_ordem')==='inversa'}catch{}
 let fFmt='all',fDest='all',q='';
 let fdb=null,partyReady=false,lastErr=false,pending=0;
 const meta={pend:false,cache:true};
@@ -88,8 +89,10 @@ function render(){
   // feed: uma linha por dia, três espaços por linha
   const list=filtered().filter(p=>p.data.startsWith(mk)),ok=new Set(list.map(p=>p.id)),filtro=fFmt!=='all'||fDest!=='all'||!!q;
   const days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+  $('ordem').textContent=inverso?`Dias: ${days} → 1`:`Dias: 1 → ${days}`;
   let h='';
-  for(let d=1;d<=days;d++){
+  for(let n=1;n<=days;n++){
+    const d=inverso?days+1-n:n;
     const ds=mk+'-'+pad(d),isParty=party.data===ds,marcos=list.filter(p=>p.data===ds&&p.formato==='marco'),vs=vagas(ds).map(p=>p&&ok.has(p.id)?p:null),tem=vs.some(Boolean);
     if(filtro&&!tem&&!marcos.length)continue;
     const quando=d+' de '+MES[view.getMonth()].toLowerCase();
@@ -101,7 +104,7 @@ function render(){
   $('grid').innerHTML=h||'<div class="empty">Nada neste mês com esses filtros.</div>';
   $('legend').innerHTML='Status:'+STATUS.map((s,i)=>`<span class="st s${i}">${s}</span>`).join('')+'<span>Clique na bolinha do card para avançar.</span>';
   // lista
-  const rows=list.slice().sort((a,b)=>a.data.localeCompare(b.data));
+  const rows=list.slice().sort((a,b)=>a.data.localeCompare(b.data)*(inverso?-1:1));
   $('rows').innerHTML=rows.length?rows.map(p=>{const d=new Date(p.data+'T12:00'),src=imgSrc(p);return `<button type="button" class="row" data-id="${esc(p.id)}"><div class="d">${pad(d.getDate())}<small>${DOW[d.getDay()].toUpperCase()}</small></div><div class="thumb">${src?`<img src="${esc(src)}" alt="">`:''}</div><div><div class="ti">${esc(p.titulo)}</div><div class="le">${esc(p.legenda||'Sem legenda')}</div><div class="ds">${esc(fmtName(p.formato))}${(p.destinos||[]).length?' · '+p.destinos.map(k=>esc(destName(k))+(k===p.principal?' ★':'')).join(', '):''}</div></div><span class="st s${p.status||0}">${STATUS[p.status||0]}</span></button>`}).join(''):`<div class="empty">${posts.length?'Nada neste mês com esses filtros.':'Nenhuma publicação ainda. Clique em um + do calendário ou em "+ Nova publicação".'}</div>`;
 }
 
@@ -190,6 +193,7 @@ $('fmtChips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');
 $('destSel').innerHTML='<option value="all">Todos os destinos</option>'+DEST.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 $('destSel').addEventListener('change',e=>{fDest=e.target.value;render()});
 $('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
+$('ordem').addEventListener('click',()=>{inverso=!inverso;try{localStorage.setItem('festa_ordem',inverso?'inversa':'normal')}catch{}render()});
 $('prev').addEventListener('click',()=>{view.setMonth(view.getMonth()-1);render()});
 $('next').addEventListener('click',()=>{view.setMonth(view.getMonth()+1);render()});
 document.addEventListener('keydown',e=>{if(tab!=='calendario'||document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
