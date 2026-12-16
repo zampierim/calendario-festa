@@ -67,6 +67,8 @@ async function addImage(f){
 
 /* ---------- desenho ---------- */
 function filtered(){return posts.filter(p=>(fFmt==='all'||p.formato===fFmt)&&(fDest==='all'||(p.destinos||[]).includes(fDest))&&(!q||(p.titulo+' '+(p.legenda||'')+' '+laminas(p).map(s=>s.texto).join(' ')).toLowerCase().includes(q)))}
+/* Em dezembro de 2026 o calendário começa no dia 25. Um dia anterior só aparece se tiver algo salvo, para nada ficar escondido. */
+const COMECO={'2026-12':25};
 function monthKey(){return view.getFullYear()+'-'+pad(view.getMonth()+1)}
 /* Espaços do dia: cada imagem fica onde foi colocada (pos); sem pos, vai para o primeiro livre. Passou de 3, abre outra fileira no mesmo dia. */
 function vagas(ds){
@@ -114,12 +116,13 @@ function render(){
   // feed: uma linha por dia, três espaços por linha
   const list=filtered().filter(p=>p.data.startsWith(mk)),ok=new Set(list.map(p=>p.id)),filtro=fFmt!=='all'||fDest!=='all'||!!q;
   const days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
-  $('ordem').textContent=inverso?`Dias: ${days} → 1`:`Dias: 1 → ${days}`;
+  const ini=COMECO[mk]||1;
+  $('ordem').textContent=inverso?`Dias: ${days} → ${ini}`:`Dias: ${ini} → ${days}`;
   let h='';
   for(let n=1;n<=days;n++){
     const d=inverso?days+1-n:n;
     const ds=mk+'-'+pad(d),isParty=party.data===ds,marcos=list.filter(p=>p.data===ds&&p.formato==='marco'),vs=vagas(ds).map(p=>p&&ok.has(p.id)?p:null),tem=vs.some(Boolean);
-    if(filtro&&!tem&&!marcos.length)continue;
+    if((filtro||d<ini)&&!tem&&!marcos.length)continue;
     const quando=d+' de '+MES[view.getMonth()].toLowerCase();
     h+=`<div class="dia${tem?'':' vazio'}${ds===today?' today':''}${isParty?' party':''}" data-day="${ds}"><div class="dl"><b>${d}</b><small>${DOW[new Date(ds+'T12:00').getDay()].toUpperCase()}</small>${ds===today?'<span class="tag">HOJE</span>':''}${isParty?'<span class="tag">DIA DA FESTA</span>':''}${marcos.map(p=>`<button type="button" class="marco" data-id="${esc(p.id)}">${esc(p.titulo)}</button>`).join('')}</div><div class="tres">${vs.map((p,i)=>{
       if(!p)return filtro?'<span></span>':`<button type="button" class="vaga" data-vaga="${i}" aria-label="Adicionar imagem em ${quando}, espaço ${i+1}">+</button>`;
@@ -270,7 +273,7 @@ $('ordem').addEventListener('click',()=>{inverso=!inverso;try{localStorage.setIt
 $('prev').addEventListener('click',()=>{view.setMonth(view.getMonth()-1);render()});
 $('next').addEventListener('click',()=>{view.setMonth(view.getMonth()+1);render()});
 document.addEventListener('keydown',e=>{if(tab!=='calendario'||document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
-$('newBtn').addEventListener('click',()=>open(null,monthKey()===today.slice(0,7)?today:monthKey()+'-01'));
+$('newBtn').addEventListener('click',()=>{const mk=monthKey(),d=mk+'-'+pad(COMECO[mk]||1);open(null,mk===today.slice(0,7)&&today>d?today:d)});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 $('form').addEventListener('submit',e=>{e.preventDefault();$('dlg').close()});
 $('form').addEventListener('input',later);
