@@ -67,7 +67,7 @@ const KIND={
   ilustracao:{n:'Ilustração',f:[['titulo','NOME'],['nota','OBSERVAÇÃO','area']]},
   referencia:{n:'Referência',f:[['titulo','APLICAÇÃO','','Ex: Flyer, ingresso, palco, camiseta'],['link','LINK','','https://'],['nota','O QUE TEM DE BOM AQUI','area']]},
   proc:{n:'Tarefa',f:[['titulo','O QUE PRECISA SER FEITO'],['etapa','ETAPA','sel',['Iniciar','Em andamento','Finalizado']],['prazo','PRAZO','date'],['prioridade','PRIORIDADE','sel',['Normal','Urgente','Baixa']],['quem','QUEM FAZ'],['nota','OBSERVAÇÃO','area']]},
-  press:{n:'Press kit',f:[['titulo','NOME'],['link','LINK','','https://'],['nota','OBSERVAÇÃO','area']]}
+  press:{n:'Link',f:[['titulo','NOME'],['link','LINK','','https://'],['nota','OBSERVAÇÃO','area']]}
 };
 let gk='',gi=null,gNew=false,gT;
 const gCol=()=>gk==='item'?'festa_itens':'festa_guia';
@@ -219,7 +219,7 @@ function url(v){
 const site=u=>u.hostname.replace(/^www\./,'');
 function drawPress(){
   const l=guia.filter(x=>x.secao==='press').sort(byOrder);
-  setHTML($('pkList'),l.length?l.map(o=>{const u=url(o.link);return `<div class="it pk"><button class="body" type="button" data-ped="${esc(o.id)}" title="Editar"><div class="ti">${esc(o.titulo||(u?site(u):'Sem nome'))}</div><div class="le">${[u?site(u):'Link incompleto. Clique para corrigir',o.nota].filter(Boolean).map(esc).join(' | ')}</div></button>${u?`<div class="pkb"><button class="sec" type="button" data-pcp="${esc(o.id)}">Copiar link</button><a class="primary" href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">Abrir</a></div>`:''}</div>`}).join(''):'<div class="empty" style="margin-top:16px">Nenhum press kit ainda. Cole o primeiro link acima.</div>');
+  setHTML($('pkList'),l.length?l.map(o=>{const u=url(o.link);return `<div class="it pk"><button class="body" type="button" data-ped="${esc(o.id)}" title="Editar"><div class="ti">${esc(o.titulo||(u?site(u):'Sem nome'))}</div><div class="le">${[u?site(u):'Link incompleto. Clique para corrigir',o.nota].filter(Boolean).map(esc).join(' | ')}</div></button>${u?`<div class="pkb"><button class="sec" type="button" data-pcp="${esc(o.id)}">Copiar link</button><a class="primary" href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">Abrir</a></div>`:''}</div>`}).join(''):'<div class="empty" style="margin-top:16px">Nenhum link ainda. Cole o primeiro link acima.</div>');
 }
 $('pkAdd').addEventListener('submit',e=>{
   e.preventDefault();if(!ready())return;
