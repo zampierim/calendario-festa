@@ -242,11 +242,20 @@ for(const t of ['dragover','drop'])document.addEventListener(t,e=>{if(e.dataTran
 /* ---------- moodboard: galeria com pastas ---------- */
 const PASTAS=[['?','Para decidir'],['sim','♥ Legal'],['nao','✕ Não']];
 const mEls=new Map(),hist=[];
+let moodSrv=false;
 let mF='?',mCur='',mList=[];
 const mGet=id=>mood.find(x=>x.id===id),pasta=m=>m.voto==='sim'||m.voto==='nao'?m.voto:'?';
 const nomePasta=k=>PASTAS.find(p=>p[0]===k)[1].replace(/^[♥✕] /,'');
 const naPasta=k=>mood.filter(m=>m.tipo!=='forma'&&pasta(m)===k).sort((a,b)=>(b.ord||0)-(a.ord||0));
-const mSave=o=>{upsert(mood,o);putDoc('festa_mood',o)};
+/* Nunca grava item sem identificação, posição ou tamanho: um só estraga a conta da tela inteira */
+const num=Number.isFinite;
+const mSave=o=>{if(!o.id||[o.x,o.y,o.w,o.h].some(v=>v!==undefined&&!num(v)))return console.warn('Item inválido, não gravei',o);upsert(mood,o);putDoc('festa_mood',o)};
+/* O que vier estragado do banco: sem identificação fica de fora; sem posição ganha um lugar novo */
+function limpaMood(l){
+  return l.filter(m=>m.id).map(m=>{
+    const n={...m};if(!num(n.x)||!num(n.y)){delete n.x;delete n.y}
+    if(!num(n.w)||n.w<=0)n.w=240;if(!num(n.h)||(n.h<=0&&n.tipo!=='texto'))n.h=n.tipo==='texto'?0:240;return n});
+}
 const remember=(id,before)=>{hist.push({id,before:before?{...before}:null});if(hist.length>60)hist.shift();$('mUndo').disabled=false};
 const rememberAll=l=>{hist.push({todos:l});$('mUndo').disabled=false};
 const rememberLote=l=>{hist.push({lote:l});if(hist.length>60)hist.shift();$('mUndo').disabled=false};
@@ -385,7 +394,7 @@ async function connect(){
   f.collection('festa_itens').onSnapshot(s=>{itens=data(s);drawCheck()},fail);
   f.collection('festa_guia').onSnapshot(s=>{guia=data(s);drawGuia()},fail);
   f.collection('festa_mood').onSnapshot(s=>{
-    let l=data(s);
+    moodSrv=!s.metadata.fromCache;let l=limpaMood(data(s));
     if(act&&act.on&&act.curs)l=l.map(m=>act.curs.find(c=>c.id===m.id)||m); /* não solta a imagem que está na mão */
     if(noteId&&!l.some(m=>m.id===noteId)){const n=mGet(noteId);if(n)l.push(n)}
     mood=l;drawMood();if(tab==='moodboard'&&modo==='tela'&&!fitted&&mood.length)fit();

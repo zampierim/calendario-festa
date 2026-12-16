@@ -29,7 +29,12 @@ function addForma(k){
   remember(o.id,null);mSave(o);seleciona([o.id]);drawTela();
 }
 const mBtn=(k,n,on)=>`<button type="button" class="sec${on?' on':''}" data-m="${k}">${n}</button>`;
-function drawView(){mw.style.transform=`translate(${mv.x}px,${mv.y}px) scale(${mv.z})`;mw.style.setProperty('--z',mv.z);$('mZ').textContent=Math.round(mv.z*100)+'%';cancelAnimationFrame(mapaT);mapaT=requestAnimationFrame(drawMapa)}
+/* minimapa e zoom saem da frente quando a alça do item selecionado fica embaixo deles */
+function libera(){
+  const a=selIds().length===1&&cEls.get(sel)?.querySelector('.rz').getBoundingClientRect();
+  for(const el of [$('mapa'),document.querySelector('.mzoom')]){const r=el.getBoundingClientRect();el.classList.toggle('sai',!!a&&a.width>0&&a.right>r.left-4&&a.left<r.right+4&&a.bottom>r.top-4&&a.top<r.bottom+4)}
+}
+function drawView(){mw.style.transform=`translate(${mv.x}px,${mv.y}px) scale(${mv.z})`;mw.style.setProperty('--z',mv.z);$('mZ').textContent=Math.round(mv.z*100)+'%';cancelAnimationFrame(mapaT);mapaT=requestAnimationFrame(()=>{drawMapa();libera()})}
 function drawTela(){
   if(tab!=='moodboard'||modo!=='tela')return;
   semLugar();
@@ -49,7 +54,7 @@ function drawTela(){
   }
   $('mHint').hidden=mood.length>0;
   setHTML($('mFil'),[['all','Tudo'],['sim','♥ Legal'],['nao','✕ Não'],['?','Decidir']].map(([k,n])=>`<button type="button" data-mf="${k}" class="${cF===k?'on':''}">${n} <b>${mood.filter(m=>okM(m,k)).length}</b></button>`).join(''));
-  const s=mGet(sel);$('mSel').hidden=!s||!!(act&&act.on)||!!noteId;
+  const s=mGet(sel);$('mSel').hidden=!s||!!noteId;$('mTip').hidden=!$('mSel').hidden;
   if(s&&(muitos||s.tipo==='forma')){
     const l=[...ss].map(mGet),fs=l.every(m=>m.tipo==='forma'),reta=m=>m.forma==='lin'||m.forma==='seta';
     setHTML($('mSel'),(muitos?`<span class="nsel">${l.length} itens</span>`:'')+(fs?'<label class="cor" title="Cor">Cor<input type="color" data-cor aria-label="Cor da forma"></label>'+(l.some(m=>!reta(m))?mBtn('vazia','Só contorno',l.filter(m=>!reta(m)).every(m=>m.vazia)):'')+mBtn('gira','Girar'):'')+(l.some(m=>m.tipo!=='forma')?mBtn('sim','♥ Legal',l.every(m=>m.tipo==='forma'||m.voto==='sim'))+mBtn('nao','✕ Não',l.every(m=>m.tipo==='forma'||m.voto==='nao')):'')+mBtn('frente','Frente')+mBtn('tras','Atrás')+mBtn('dup','Duplicar')+mBtn('del','Excluir'));
@@ -106,10 +111,10 @@ mb.addEventListener('pointerdown',e=>{
   }
   /* a alça do item selecionado vale mesmo com outro item por cima */
   const al=e.button===0&&selIds().length===1&&cEls.get(sel)?.querySelector('.rz').getBoundingClientRect(),pega=!!al&&al.width>0&&Math.hypot(al.x+al.width/2-e.clientX,al.y+al.height/2-e.clientY)<14;
-  const el=e.button===1?null:pega?cEls.get(sel):e.target.closest('.mi'),id=el?el.dataset.id:'',now=Date.now();
+  const el=e.button===1?null:pega?cEls.get(sel):e.target.closest('.mi'),id=el&&mGet(el.dataset.id)?el.dataset.id:'',now=Date.now();
   const dbl=e.button===0&&lastTap.id===id&&now-lastTap.t<380&&Math.hypot(lastTap.x-e.clientX,lastTap.y-e.clientY)<12;
   lastTap={id,t:dbl?0:now,x:e.clientX,y:e.clientY};
-  const soma=e.button===0&&(e.shiftKey||e.ctrlKey||e.metaKey||selMode),rz=pega||!!e.target.closest('.rz'),tinha=selIds().includes(id);let solto='';
+  const soma=e.button===0&&(e.shiftKey||e.ctrlKey||e.metaKey||selMode),rz=!!id&&(pega||!!e.target.closest('.rz')),tinha=selIds().includes(id);let solto='';
   if(id&&!rz){if(soma){if(tinha)solto='tira';else alterna(id,true)}else if(tinha&&selIds().length>1)solto='so';else seleciona([id])}
   else if(!id&&!soma&&e.button===0)seleciona([]);
   if(dbl&&!soma&&(!id||mGet(id).tipo==='texto'))act={t:'dbl',id,x:e.clientX,y:e.clientY};
@@ -236,10 +241,13 @@ function vaga(w,h,p){
   return{x:Math.round(p.x),y:Math.round(p.y)};
 }
 /* Imagens que vieram da galeria ainda não têm lugar na tela: entram embaixo das outras */
+/* O lugar fica guardado: senão as imagens pulariam a cada atualização. No banco só grava com dados vindos do servidor. */
+const lugar={};
 function semLugar(){
+  for(const m of mood)if(m.x===undefined&&lugar[m.id])Object.assign(m,lugar[m.id]);
   const l=mood.filter(m=>m.x===undefined).sort((a,b)=>(a.ord||0)-(b.ord||0));if(!l.length)return;
   const c=mood.filter(m=>m.x!==undefined);let x=c.length?Math.min(...c.map(m=>m.x)):0,y=c.length?Math.max(...c.map(m=>m.y+alt(m)))+40:0;const x0=x;let h=0;
-  for(const m of l){Object.assign(m,caber(m.w,m.h));if(x-x0>1400){x=x0;y+=h+24;h=0}m.x=x;m.y=y;x+=m.w+24;h=Math.max(h,m.h)}
+  for(const m of l){if(m.tipo==='img'&&Math.max(m.w,m.h)>700)Object.assign(m,caber(m.w,m.h));if(x>x0&&x-x0+m.w>1800){x=x0;y+=h+24;h=0}m.x=x;m.y=y;lugar[m.id]={x:m.x,y:m.y,w:m.w,h:m.h};if(moodSrv)putDoc('festa_mood',m);x+=m.w+24;h=Math.max(h,alt(m))}
 }
 function organizar(){
   if(!ready())return;endNote();

@@ -174,7 +174,7 @@ textarea.in{min-height:90px;resize:vertical}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="abas.css?v=20261216j">
+<link rel="stylesheet" href="abas.css?v=20261216m">
 </head>
 <body>
 <header><div class="wrap">
@@ -252,9 +252,8 @@ textarea.in{min-height:90px;resize:vertical}
       <div class="mzoom"><button type="button" id="mOut" aria-label="Diminuir zoom">−</button><button type="button" id="mZ" title="Voltar para 100%">100%</button><button type="button" id="mIn" aria-label="Aumentar zoom">+</button><button type="button" id="mFit">Ver tudo</button><button type="button" id="mOrg" title="Alinhar tudo sem sobrepor">Organizar</button><button type="button" id="mSelM" aria-pressed="false" title="Selecionar vários itens">Selecionar</button></div>
       <canvas class="mapa" id="mapa" aria-label="Mini mapa: clique ou arraste para navegar" hidden></canvas>
       <div class="laco" id="mLaco" hidden></div>
-      <div class="msel" id="mSel" hidden></div>
     </div>
-    <div class="mrod"><div class="chips" id="mFil" role="group" aria-label="Filtrar"></div><p class="mtip"><kbd>Ctrl</kbd> + <kbd>C</kbd> e <kbd>Ctrl</kbd> + <kbd>V</kbd> cola imagem. <kbd>Scroll</kbd> aproxima e afasta. Arraste o fundo para andar. <kbd>Shift</kbd> + arrastar seleciona vários.</p></div>
+    <div class="mrod"><div class="chips" id="mFil" role="group" aria-label="Filtrar"></div><div class="msel" id="mSel" hidden></div><p class="mtip" id="mTip"><kbd>Ctrl</kbd> + <kbd>C</kbd> e <kbd>Ctrl</kbd> + <kbd>V</kbd> cola imagem. <kbd>Scroll</kbd> aproxima e afasta. Arraste o fundo para andar. <kbd>Shift</kbd> + arrastar seleciona vários.</p></div>
   </div>
   <div id="vGaleria" hidden>
   <div class="pastas" id="mPastas" role="group" aria-label="Pastas"></div>
@@ -339,8 +338,8 @@ textarea.in{min-height:90px;resize:vertical}
 
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=20261216j"></script>
-<script src="tela.js?v=20261216j"></script>
-<script src="abas.js?v=20261216j"></script>
+<script src="app.js?v=20261216m"></script>
+<script src="tela.js?v=20261216m"></script>
+<script src="abas.js?v=20261216m"></script>
 </body>
 </html>

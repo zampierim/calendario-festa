@@ -98,7 +98,9 @@ nav{flex:none;gap:2px}
 .mi.nao>img,.mi.nao>.nt{opacity:.3}
 .mhint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#666;padding:24px;pointer-events:none}
 .mhint b{display:block;color:#000;font:800 24px Syne,sans-serif;margin-bottom:6px}
-.msel{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 8px 30px rgba(0,0,0,.25);width:max-content;max-width:calc(100% - 20px);overflow-x:auto;cursor:default;touch-action:pan-x}
+.msel{display:flex;gap:6px;max-width:100%;overflow-x:auto;touch-action:pan-x;scrollbar-width:thin}
+.mrod{min-height:54px}
+.mapa.sai,.mzoom.sai{opacity:.2;pointer-events:none}
 .msel .sec{flex:none;white-space:nowrap}
 .msel .sec{background:var(--card);padding:0 14px;font-size:14px}
 .sec.on{background:var(--ink)!important;color:var(--bg)}
